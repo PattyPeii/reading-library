@@ -1,6 +1,6 @@
 ---
 name: add-notes
-description: Sort new reading notes in content/notes into topics and write or update the merged English topic pages in content/topics. Use when the user asks to add, sort, organize, merge, move or remove notes, rewrite a topic page, or fix unsorted-note / stale-page warnings from npm run check.
+description: Tag new reading notes in content/notes and write or update the merged English topic page for each tag in content/topics. Use when the user asks to add, tag, sort, organize, merge, retag or remove notes, rewrite a topic page, or fix untagged-note / missing-page / stale-page warnings from npm run check.
 ---
 
 # Add notes to the Reading Library
@@ -9,31 +9,41 @@ The site is static. A topic page exists only if a file in `content/topics/` desc
 
 ## 1. Find the work
 Run `npm run check`. Then:
-- **Unsorted notes** are the notes to classify.
-- **Notes changed since this page was written** are the pages to rewrite.
+- **Untagged notes** are the notes to tag.
+- **No topic page for tag** lists tags that need a new page.
+- **Notes changed since this page was written** are the pages to rewrite (a newly tagged note isn't in `sources` yet, or a note was added after `updated`).
 - **Errors** must be fixed before anything else.
 
 If the user named specific notes or a topic, work on those only.
 
-Never edit, rename or delete files in `content/notes/` unless the user explicitly asks. Notes are the user's originals.
+Don't edit, rename or delete files in `content/notes/` except to add or change the `tags:` frontmatter, and only as part of this workflow. Leave the note text itself alone. Notes are the user's originals.
 
-## 2. Sort notes into topics (classify rules)
-Each topic becomes one article. For each new note, read it and compare it with every existing topic's `title` and `summary`, and with its source notes if that's unclear.
-- Put a note in an existing topic only if it covers substantially the same subject, so the two would read naturally as one article.
-- Otherwise give it a new topic. New notes about the same subject as each other share one new topic.
-- New topic titles are short, specific and in English.
-- A note belongs to exactly one topic.
-- A new topic's filename is `slug(title).md`: lowercase, runs of non `a-z0-9` replaced by `-`, at most 60 characters. Use the same rule as `slug()` in `src/lib/markdown.ts`. If that file already exists, add `-2`.
+## 2. Tag notes (classify rules)
+A tag is a topic: every tag has exactly one page, `content/topics/<tag>.md`, merged from every note carrying that tag. A note usually has several tags, because one note can cover several subjects.
 
-Before writing, tell the user which note goes to which topic in one short list. If a placement is a genuine judgment call, say so.
+For each new note, read it and compare it with every existing tag's page (`title` and `summary`, and its sources if that's unclear).
+- Give the note every existing tag whose subject it covers substantially, so that its material would read naturally as part of that page. A passing mention isn't enough.
+- Prefer existing tags. Add a new tag only when a substantial part of the note fits none of them. New notes about the same new subject share one new tag.
+- Tags are short, broad and in English: lowercase words joined by hyphens (`ai-strategy`, `mlops`), the same form as `slug()` in `src/lib/markdown.ts`. Aim for subjects that several notes will share, not one tag per note.
+- Write the tags at the very top of the note as YAML frontmatter, existing order first, then new ones:
+  ```md
+  ---
+  tags: [ai-strategy, mlops]
+  ---
+  ```
+  If the note already has frontmatter, add or update only the `tags` key.
+
+Before writing pages, tell the user each note's tags in one short list, and which tags are new. If a tag is a genuine judgment call, say so.
 
 ## 3. Write each affected topic page (synthesize rules)
-Write the page from all of the topic's sources (existing plus new), not only the new note. Order `sources` with existing sources first, in their current order, then new notes. This keeps old `[[n]]` numbers stable.
+The page for tag `x` is `content/topics/x.md`, and its `sources` are exactly the notes tagged `x`. Write it from all of them (existing plus new), not only the new note. Order `sources` with existing sources first, in their current order, then new notes. This keeps old `[[n]]` numbers stable.
+
+Use only the parts of each note that belong to this tag's subject. The rest of the note goes on its other tags' pages. Across all of a note's tags, every substantive part of the note should land on at least one page; repeat material on two pages only where both need it to make sense.
 
 How to write it:
 - Turn the notes into a single well-organized article in English that reads smoothly from start to finish.
 - Rewrite and reorganize; don't stitch notes end to end. Merge overlapping points and remove repetition.
-- Keep every substantive idea, fact, number, definition, example and reference from the notes. Don't add facts that aren't in the notes.
+- Keep every substantive idea, fact, number, definition, example and reference from the parts of the notes you use. Don't add facts that aren't in the notes.
 - Where notes disagree, say so in the text.
 - Translate any non-English content into English, keeping proper names and technical terms accurate.
 - Use Markdown: `##` for sections, `###` for subsections, and lists, tables and code blocks only where they help. No `#` heading in the body; the title comes from frontmatter.
@@ -43,7 +53,7 @@ How to write it:
 File format:
 ```md
 ---
-title: <short, specific title>
+title: <short, specific title for the tag's subject>
 summary: <one sentence saying what the page covers>
 updated: <today, YYYY-MM-DD>
 sources:
@@ -54,14 +64,16 @@ sources:
 ...
 ```
 
-## 4. Moving or removing a note
-- **Move:** take the note out of the old topic's `sources` and add it to the target topic (or a new one). Rewrite both pages from their remaining sources, renumbering the markers.
-- **Remove a note from a topic:** take it out of `sources` and rewrite the page. If the topic has no sources left, delete the topic file.
-- **Delete a note entirely:** only if the user asks for it. Do the step above, then delete the note file.
+## 4. Retagging or removing a note
+- **Add a tag:** add it to the note's `tags`, add the note to that tag's page `sources` (or create the page), and rewrite the page.
+- **Remove a tag:** take it out of the note's `tags` and out of that page's `sources`, and rewrite the page from its remaining sources, renumbering the markers. If the page has no sources left, delete it.
+- **Rename or merge tags:** retag every affected note, then rewrite the surviving page from all its sources and delete the old page file.
+- **Delete a note entirely:** only if the user asks for it. Remove it from every page it feeds as above, then delete the note file.
 
 ## 5. Finish
-Run `npm run check` again. It must report no errors, and no unsorted notes among the ones you handled. Then stop and summarize for the user:
-- which topics were created and which were updated;
+Run `npm run check` again. It must report no errors, and no untagged notes, missing pages or stale pages among the ones you handled. Then stop and summarize for the user:
+- each note's tags;
+- which topic pages were created and which were updated;
 - any disagreements you wrote into the text;
 - anything you weren't sure about.
 

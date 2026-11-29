@@ -63,7 +63,7 @@ export default function App({ library }: { library: Library }) {
 
   const topicList = filterTopics(topics, filter);
   const noteList = filterNotes(notes, filter);
-  const unsorted = notes.filter(n => !n.topicSlug).length;
+  const untagged = notes.filter(n => !n.tags.length).length;
 
   return (
     <div className="app">
@@ -114,7 +114,7 @@ export default function App({ library }: { library: Library }) {
           </ul>
         ) : (
           <ul className="topics notes-list">
-            {unsorted > 0 && !filter && <li className="t-meta empty-row">{plural(unsorted, "note")} not in a topic yet</li>}
+            {untagged > 0 && !filter && <li className="t-meta empty-row">{plural(untagged, "note")} without tags yet</li>}
             {noteList.map(n => (
               <li key={n.name} className={n.name === note?.name ? "on" : ""}>
                 <a href={noteHref(n.name)} aria-current={n.name === note?.name ? "page" : undefined}>
@@ -123,9 +123,9 @@ export default function App({ library }: { library: Library }) {
                   </span>
                   <div className="t-text">
                     <div className="t-title">{n.name}</div>
-                    <div className="t-meta">
-                      {n.topicSlug ? (topicBySlug.get(n.topicSlug)?.title ?? n.topicSlug) : "Unsorted"}
-                      {n.addedAt ? `, added ${fmtDate(n.addedAt)}` : ""}
+                    <div className="t-meta">{n.addedAt ? `Added ${fmtDate(n.addedAt)}` : "Not committed yet"}</div>
+                    <div className="tag-row">
+                      {n.tags.length ? n.tags.map(tag => <span key={tag} className="tag">#{tag}</span>) : <span className="tag none">Untagged</span>}
                     </div>
                   </div>
                 </a>
@@ -140,7 +140,7 @@ export default function App({ library }: { library: Library }) {
         {topic ? (
           <TopicView topic={topic} noteByName={noteByName} mainRef={mainRef} />
         ) : note ? (
-          <NoteView note={note} topic={note.topicSlug ? (topicBySlug.get(note.topicSlug) ?? null) : null} />
+          <NoteView note={note} topicBySlug={topicBySlug} />
         ) : (
           <Empty notes={tab === "notes"} />
         )}
@@ -259,6 +259,7 @@ function TopicView({
             </h1>
             {topic.summary && <p className="lede">{topic.summary}</p>}
             <ul className="meta-chips no-print">
+              <li className="tag-chip">#{topic.slug}</li>
               <li>{plural(sources.length, "note")}</li>
               {topic.updated && <li>Updated {fmtDate(topic.updated)}</li>}
               <li>{minutes} min read</li>
@@ -288,7 +289,7 @@ function TopicView({
   );
 }
 
-function NoteView({ note, topic }: { note: Note; topic: Topic | null }) {
+function NoteView({ note, topicBySlug }: { note: Note; topicBySlug: Map<string, Topic> }) {
   const plainOnly = isPlainText(note.name);
   const [plain, setPlain] = useState(plainOnly);
   useEffect(() => setPlain(plainOnly), [note.name, plainOnly]);
@@ -324,13 +325,15 @@ function NoteView({ note, topic }: { note: Note; topic: Topic | null }) {
               <span>{note.name}</span>
             </h1>
             <ul className="meta-chips no-print">
-              {topic ? (
-                <li>
-                  In <a href={topicHref(topic.slug)}>{topic.title}</a>
-                </li>
-              ) : (
-                <li>Not in a topic yet</li>
-              )}
+              {note.tags.length === 0 && <li>Untagged</li>}
+              {note.tags.map(tag => {
+                const t = topicBySlug.get(tag);
+                return (
+                  <li key={tag} className="tag-chip">
+                    {t ? <a href={topicHref(t.slug)} title={t.title}>#{tag}</a> : <span title="No topic page yet">#{tag}</span>}
+                  </li>
+                );
+              })}
               {note.addedAt && <li>Added {fmtDate(note.addedAt)}</li>}
               <li>{minutes} min read</li>
             </ul>

@@ -1,3 +1,6 @@
+---
+tags: [ai-assisted-dev, ai-strategy]
+---
 ### Briefing Document: The New SDLC with Vibe Coding and Agentic Engineering
 
 **Authors:**  Addy Osmani, Shubham Saboo, and Sokratis Kartakis  

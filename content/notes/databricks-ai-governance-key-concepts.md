@@ -1,3 +1,6 @@
+---
+tags: [ai-governance, ai-strategy, mlops]
+---
 # Databricks AI Governance Framework: Core Pillars and Operational Blueprint
 
 ## 1. Executive Architecture and Strategic Overview

@@ -1,11 +1,12 @@
 ---
-title: Databricks AI governance framework
-summary: The five pillars of the Databricks AI Governance Framework (DAGF), from organizational oversight and legal compliance to ethics, AIOps and the DASF security controls, and how each maps to Databricks platform features.
-updated: 2026-11-26
+title: AI governance, risk and responsible AI
+summary: "How to govern AI responsibly across its lifecycle, using the Databricks AI Governance Framework's oversight, risk, compliance, ethics and security pillars, with responsible AI practice, trade-offs and failure cases from production ML."
+updated: 2026-11-29
 sources:
   - databricks-ai-governance-key-concepts.md
+  - designing-ml-systems.md
 ---
-## Overview [[1]]
+## Overview [[1,2]]
 
 AI and generative AI are changing enterprise operations across new and established industries, and they bring new operational, regulatory and ethical complexity. The **Databricks AI Governance Framework (DAGF)** is a structured method for governing AI programs responsibly across their whole lifecycle. It rests on transparency, accountability, fairness and security, and aims to connect business strategy with technical execution.
 
@@ -19,31 +20,20 @@ The framework has five pillars:
 
 By aligning people, processes, technology and data across these pillars, organizations can innovate faster while protecting their reputation, keeping up with changing regulation, and building stakeholder trust.
 
-## Pillar I: AI organizations [[1]]
+Responsible AI is also an engineering discipline. In production, unlike in research, fairness and interpretability are mandatory, and systems inherit biases from data collection, sampling, human labeling and historical inequities. The cases and trade-offs later on this page show what happens when this is ignored.
 
-AI governance can't be an isolated IT initiative. It has to be part of corporate strategic planning and enterprise risk management.
+## Oversight and policies [[1]]
 
-### Business alignment and governance model [[1]]
-
-AI programs must align with organizational priorities to deliver measurable value. The framework supports centralized policy with distributed execution across business units:
-
-| Dimension | Objective | Execution |
-| --- | --- | --- |
-| Accountability | Define clear decision authority and operational responsibility | Assign ownership across executive boards, AI ethics committees, data stewards and development teams |
-| Operating structure | Keep business units agile | Enforce central governance policy while allowing distributed workspace development through Unity Catalog |
-| Adaptability | Stay aligned with changing technology and markets | Review governance periodically and adjust based on performance metrics |
-| Risk and compliance | Identify and reduce enterprise-wide exposure | Build continuous risk audits, incident management and policy compliance checks into daily work |
+AI governance can't be an isolated IT initiative. It has to be part of corporate strategic planning and enterprise risk management, with centralized policy and distributed execution across business units.
 
 Formal oversight needs dedicated bodies, such as an **AI governance board** and an **AI ethics committee**. They provide cross-functional leadership, set clear escalation paths for ethical or compliance concerns, and make sure AI investments deliver strong ROI without exceeding the organization's risk appetite.
-
-### Policies and performance benchmarks [[1]]
 
 Organizations need formal AI policies: acceptable use, model governance, data ethics, risk management and third-party vendor management. Technical standards should also set measurable benchmarks across the model lifecycle:
 
 - **Traditional ML:** precision, recall and F1 score.
 - **GenAI and NLP:** perplexity, BLEU (Bilingual Evaluation Understudy) and BERTScore, together with internal evaluation frameworks (such as an Eval Gauntlet) and systematic red-team stress tests.
 
-### The risk management lifecycle [[1]]
+## The risk management lifecycle [[1]]
 
 AI risk is managed in six phases:
 
@@ -54,7 +44,7 @@ AI risk is managed in six phases:
 5. **Internal assessment and audit:** audit periodically against recognized frameworks, such as the U.S. GAO AI Accountability Framework, European Data Protection Board (EDPB) guidance, or UK Information Commissioner's Office (ICO) standards.
 6. **Incident management:** keep structured incident response, including automatic model suspension, detailed audit trails and coordinated cross-functional remediation.
 
-## Pillar II: legal and regulatory compliance [[1]]
+## Legal and regulatory compliance [[1]]
 
 Governments are passing AI-specific laws and enforcing data protection rules, so enterprises need a compliance framework that can adapt.
 
@@ -73,7 +63,7 @@ A central **regulatory compliance matrix** that maps obligations to jurisdiction
 
 Contracts for AI products and services must cover AI-specific issues: data ownership, permitted data uses, IP rights in model artifacts and generated outputs, performance standards, vendor audit rights and indemnification. For open-source models, check the license terms for model weights, training code and fine-tuning datasets to make sure commercial use is lawful.
 
-## Pillar III: ethics, transparency and interpretability [[1]]
+## Ethics, transparency and interpretability [[1]]
 
 This pillar turns ethical principles into operating practice so that AI systems stay fair, accountable, human-centric and transparent.
 
@@ -102,28 +92,24 @@ To prevent discriminatory outcomes, bias is mitigated at every stage:
 - **In-processing:** use adversarial debiasing during training so outputs stay independent of protected attributes.
 - **Post-processing and serving:** apply compensating controls, counterfactual testing and local explanation tools such as SHAP (SHapley Additive exPlanations) at inference time.
 
-## Pillar IV: data, AIOps and infrastructure [[1]]
+## Responsible AI in practice [[2]]
 
-This pillar is the engineering foundation for building, deploying and maintaining AI systems at enterprise scale.
+### Responsible AI trade-offs [[2]]
 
-### Four dimensions of AI maturity [[1]]
+- **Privacy versus accuracy:** differential privacy adds noise to protect identities, but hurts accuracy disproportionately on under-represented groups.
+- **Compactness versus fairness:** compression (pruning, quantization) changes network capacity and can introduce uneven performance across demographic slices.
 
-1. **Data operations and integrity:** governance of data sourcing, cleaning, feature engineering, classification and lineage.
-2. **Model architecture and oversight:** iterative design, training, evaluation, explainability testing and validation against business objectives.
-3. **AI lifecycle and AIOps:** automated experiment tracking, model versioning, CI/CD and drift monitoring.
-4. **Infrastructure and platform resilience:** scalable compute, multi-cloud flexibility and secure platform operations.
+### When things go wrong: two case studies [[2]]
 
-### Platform enablers [[1]]
+**Ofqual A-level grading.** When exams were disrupted in the UK, Ofqual used an algorithm to predict students' A-level grades, and it failed publicly for three reasons:
 
-The Databricks Data Intelligence Platform supports this pillar with:
+- *Bias against low-resource schools:* historical school results were weighted heavily. Students at smaller private schools benefited from teacher-assessed grades, while students at large state schools were marked down.
+- *Double disadvantage:* the model ignored demographic inequality and inconsistencies in teacher assessment across disadvantaged groups protected under the **2010 Equality Act**.
+- *Lack of transparency:* the objective function and model design were kept from teachers, students and the public until results day, so no one could give feedback in time.
 
-- **Unity Catalog:** central governance of data and AI assets, with fine-grained role-based access control (RBAC), classification tags, metadata and end-to-end lineage.
-- **Delta Lake:** data integrity through ACID transactions, schema enforcement, time travel and fast processing.
-- **MLflow:** a standard ML lifecycle, with experiment tracking, a central Model Registry, and MLflow Tracing for observing GenAI agents.
-- **Databricks Workflows:** automation of data ingestion, compliance reviews, model retraining and pipeline orchestration.
-- **Infrastructure:** the Photon vectorized query engine for fast analytics, Auto Loader for raw data ingestion, and Online Tables for real-time feature serving.
+**Strava global heatmap.** Strava published a global heatmap of anonymized user activity. Because privacy defaulted to **opt-out**, users had to change a setting to stop being tracked. The aggregated GPS routes of soldiers exercising on base revealed the outlines, internal layouts and supply routes of secret military bases.
 
-## Pillar V: AI security (DASF) [[1]]
+## AI security (DASF) [[1]]
 
 The fifth pillar brings in the Databricks AI Security Framework (DASF), which sets security controls across the 10 standard components of an end-to-end AI system:
 

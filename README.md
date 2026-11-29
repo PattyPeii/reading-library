@@ -25,4 +25,4 @@ The site is then live at `https://<user>.github.io/<repo>/`. It uses hash routes
 
 ## Adding notes
 
-Put notes in `content/notes/`, then ask Claude Code to sort them (see `.claude/skills/add-notes/SKILL.md`).
+Put notes in `content/notes/`, then ask Claude Code to tag them. Claude adds `tags:` frontmatter to each note and writes one merged topic page per tag in `content/topics/<tag>.md` (see `.claude/skills/add-notes/SKILL.md`).

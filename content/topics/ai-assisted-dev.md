@@ -1,9 +1,10 @@
 ---
-title: Agentic engineering and the new SDLC
-summary: How AI coding agents change the software development life cycle, why disciplined agentic engineering beats casual vibe coding, and the roles of context, harness design, evals and economics.
-updated: 2026-11-26
+title: AI-assisted software development
+summary: "How AI changes the way software is built and what it is built with: coding agents, context and harness engineering, the AI-driven SDLC and the developer's new role, plus how to build AI features and conversational agents into applications."
+updated: 2026-11-29
 sources:
   - The New SDLC with Vibe Coding and Agentic Engineering.md
+  - The AI Organization_.md
 ---
 ## From syntax to intent [[1]]
 
@@ -157,21 +158,35 @@ When the product itself is an agent (for example a customer refund agent or a co
 
 In an early-2026 Anthropic engineering experiment, a team of autonomous agents coordinating over multi-agent protocols built a working **C compiler in Rust in two weeks**, with human engineers acting only as architectural arbiters.
 
-## The economics of AI development [[1]]
+## Building AI into applications [[2]]
 
-Judging AI tools only by developer speed misses the total cost. Leaders have to manage the balance between **capital expenditure (CapEx)** and **operational expenditure (OpEx)**, much of it driven by token consumption.
+Coding agents change how software is written; the other half of the technical transformation is what the software does. The goal for technical departments is AI in every application: infuse existing applications with AI to improve engagement and productivity, and build conversational interfaces, while keeping experimental AI apart from rigid core systems.
 
-| Workflow | Upfront investment (CapEx) | Ongoing costs (OpEx) | Outcome |
-| --- | --- | --- | --- |
-| Vibe coding | Low: basic AI subscriptions, no setup | High: token burn, maintenance, security fixes | Unstructured prompt loops cause context collapse; the maintenance tax grows non-linearly |
-| Agentic engineering | High: harness design, specs, evals, rules | Low: pre-tested code, predictable token use | Upfront harness work maximizes first-pass success; sustainable scale |
+### Keep AI out of the systems of record [[2]]
 
-Vibe coding starts cheap and its costs compound quickly; agentic engineering costs more at the start but keeps the marginal cost per feature flat and low.
+Don't embed unproven or experimental AI models directly into rigid, monolithic systems of record such as COBOL core banking or heavy ERPs. Instead, expose those core systems through APIs and build AI features in agile systems of engagement or standalone microservices.
 
-Two financial levers stand out:
+### Infusing AI into existing applications [[2]]
 
-- **Context engineering.** Keeping static context small and using targeted dynamic context avoids wasting thousands of input tokens per interaction. "In the token economy, context engineering is not just a technical skill—it is a financial strategy."
-- **Model routing.** Sending every small edit to a top frontier model isn't financially sustainable. Good harnesses send complex planning to frontier models and routine test generation, code review and linting to smaller, faster, cheaper models.
+**Engagement:**
+
+- **Recommender systems** use collaborative filtering (similarities in user behavior) and content-based filtering (item attributes extracted with computer vision or NLP). They drive 75% of viewer activity on Netflix and 35% of purchases on Amazon.
+- **Personalization** uses reinforcement learning to optimize interface layouts and push notifications dynamically, as on the Xbox home screen and in Windows 10 system notifications.
+- **Natural interfaces and augmented reality** provide hands-free, multimodal input: Helpicto (voice and pictograms for communication with people with autism), Chevron (HoloLens AR for refinery maintenance) and Oslo University Hospital (HoloLens 3D surgical navigation).
+
+**Productivity:**
+
+- **Data entry and OCR:** automated invoice processing (for example Dinero in Denmark) and computer-vision object recognition for assessing damage in insurance claims.
+- **Smart assist and autocompletion:** inline code completion (Visual Studio IntelliCode), email reply suggestions (Outlook, Gmail, LinkedIn) and automatic slide formatting (PowerPoint Design Ideas).
+- **Cognitive search:** extracting metadata from unstructured assets (PDFs, images, raw audio) to build unified searchable indexes, such as Microsoft's public research portal for the JFK assassination files.
+
+### Building conversational AI agents [[2]]
+
+- **Start narrow.** Begin with chatbots that have an explicit user scope, and don't over-promise. Focus on decision flows, conditional data entry and exploratory search.
+- **Grow into omni-bots.** Bring specialized chatbots together under one enterprise dispatcher hub, such as Unilever's internal **Una** bot for HR and operations, or Telefónica's customer-facing **Aura**.
+- **Move to deep-learning dialogue.** Go from static intent matching to continuous multi-turn dialogue models trained on real customer service conversations, as deployed at scale by HP, Macy's and Microsoft Support.
+- **Add knowledge and personality.** Ingest static FAQs with tools such as Azure QnA Maker and use persona modeling (such as Project Personality Chat) for natural, on-brand chitchat.
+- **Deploy omni-channel.** Keep bot logic separate from third-party channels (Alexa, Slack, WhatsApp) so the organization keeps full ownership of customer data, interface branding and underlying services. Examples are BMW's offline in-car conversational assistant and Telefónica's Movistar Home.
 
 ## Recommendations [[1]]
 
@@ -190,12 +205,5 @@ Two financial levers stand out:
 3. **Adapt code review.** Train reviewers to spot typical AI failure patterns, such as poor error handling and security anti-patterns.
 4. **Keep prototype and production apart.** Allow vibe coding for exploration, but enforce agentic engineering standards for production code.
 5. **Build shared harness infrastructure.** Maintain central system prompts, MCP tool servers and test harnesses across the organization.
-
-### For organizations [[1]]
-
-1. **Invest in production foundations.** Build testing, observability, security sandboxing and eval pipelines before scaling AI development.
-2. **Standardize on open protocols.** Adopt MCP for tool access and A2A for agent delegation to avoid vendor lock-in.
-3. **Prepare for hybrid workflows.** Redesign code review, on-call rotations and team structures with AI agents as active participants.
-4. **Hire for architectural judgment.** Value task decomposition, rigorous specification, system design and code evaluation over raw coding speed.
 
 "AI amplifies your engineering culture": organizations with strong testing, clear architectural standards and healthy code review get far more value from AI-assisted development than those without. And: "Structure scales, vibes don't." Vibe coding is fine for exploration, prototypes and personal projects, but for software that organizations depend on, agentic engineering is not optional.

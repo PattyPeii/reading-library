@@ -72,3 +72,40 @@ describe("plural", () => {
     expect(plural(4, "topic")).toBe("4 topics");
   });
 });
+
+import { addHeadingIds, filterNotes, readMinutes, routeFromHash, tocFromBody } from "../src/lib/render.ts";
+
+describe("routeFromHash", () => {
+  it("reads topic and note routes", () => {
+    expect(routeFromHash("#/t/http-caching")).toEqual({ kind: "topic", slug: "http-caching" });
+    expect(routeFromHash("#/n/The%20AI%20Organization_.md")).toEqual({ kind: "note", name: "The AI Organization_.md" });
+    expect(routeFromHash("#/")).toBeNull();
+    expect(routeFromHash("")).toBeNull();
+  });
+});
+
+describe("tocFromBody", () => {
+  const body = "## One [[1]]\ntext\n### Sub `a` [[1]]\n```\n## not a heading\n```\n## Two **b** [[2]]\n### Sub2\n#### deep";
+  it("lists ## and ### with numbers, skipping fences and markers", () => {
+    expect(tocFromBody(body)).toEqual([
+      { level: 2, text: "One", id: "sec-1", num: "1" },
+      { level: 3, text: "Sub a", id: "sec-1-1", num: "1.1" },
+      { level: 2, text: "Two b", id: "sec-2", num: "2" },
+      { level: 3, text: "Sub2", id: "sec-2-1", num: "2.1" },
+    ]);
+  });
+  it("adds ids to rendered headings in order", () => {
+    const toc = tocFromBody("## A\n### B\n## C");
+    expect(addHeadingIds("<h2>A</h2><h3>B</h3><h2>C</h2>", toc)).toBe('<h2 id="sec-1">A</h2><h3 id="sec-1-1">B</h3><h2 id="sec-2">C</h2>');
+  });
+});
+
+describe("readMinutes and filterNotes", () => {
+  it("estimates reading time", () => {
+    expect(readMinutes("")).toBe(1);
+    expect(readMinutes(Array(660).fill("w").join(" "))).toBe(3);
+  });
+  it("filters notes by name", () => {
+    expect(filterNotes([{ name: "Alpha.md" }, { name: "beta.txt" }], "ALP")).toEqual([{ name: "Alpha.md" }]);
+  });
+});

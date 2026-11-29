@@ -58,3 +58,89 @@ export function slugFromHash(hash: string): string | null {
     return m[1];
   }
 }
+
+export type Route = { kind: "topic"; slug: string } | { kind: "note"; name: string } | null;
+
+const decode = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
+/** Reads `#/t/<slug>` (a topic) or `#/n/<file>` (a raw note); anything else is the home view. */
+export function routeFromHash(hash: string): Route {
+  const m = hash.match(/^#\/([tn])\/([^/?#]+)/);
+  if (!m) return null;
+  return m[1] === "t" ? { kind: "topic", slug: decode(m[2]) } : { kind: "note", name: decode(m[2]) };
+}
+
+export interface TocItem {
+  level: 2 | 3;
+  text: string;
+  id: string;
+  /** "1", "1.2" style section number. */
+  num: string;
+}
+
+/** Plain heading text: markers and simple inline Markdown removed. */
+const headingText = (raw: string): string =>
+  raw
+    .replace(/\s*\[\[[\d,\s]*\]\]\s*$/, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\s*#+\s*$/, "")
+    .trim();
+
+/** The ## and ### headings of a topic body, in order, with ids and section numbers. Skips code fences. */
+export function tocFromBody(body: string): TocItem[] {
+  const out: TocItem[] = [];
+  let fence = false;
+  let h2 = 0;
+  let h3 = 0;
+  for (const line of (body || "").split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (fence) continue;
+    const m = line.match(/^(#{2,3})\s+(.+)$/);
+    if (!m) continue;
+    const level = m[1].length as 2 | 3;
+    if (level === 2) {
+      h2++;
+      h3 = 0;
+    } else h3++;
+    const num = level === 2 ? `${h2}` : `${h2 || 0}.${h3}`;
+    out.push({ level, text: headingText(m[2]), id: `sec-${num.replace(".", "-")}`, num });
+  }
+  return out;
+}
+
+/** Gives the rendered h2/h3 tags the ids from tocFromBody, in document order. */
+export function addHeadingIds(html: string, toc: TocItem[]): string {
+  let i = 0;
+  return html.replace(/<h([23])>/g, (tag, lvl) => {
+    const item = toc[i];
+    if (!item || String(item.level) !== lvl) return tag;
+    i++;
+    return `<h${lvl} id="${item.id}">`;
+  });
+}
+
+/** Rough reading time at 220 words a minute, at least 1. */
+export function readMinutes(text: string): number {
+  const words = (text || "").replace(/\[\[[\d,\s]*\]\]/g, "").split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 220));
+}
+
+/** Raw note as HTML (Markdown notes) — .txt notes are left to the caller to show as plain text. */
+export function noteToHtml(content: string): string {
+  return DOMPurify.sanitize(marked.parse(content || "", { async: false }));
+}
+
+export const isPlainText = (name: string): boolean => /\.txt$/i.test(name);
+
+/** "Find a note": case-insensitive match on filename. */
+export function filterNotes<T extends { name: string }>(notes: T[], query: string): T[] {
+  const f = query.trim().toLowerCase();
+  return f ? notes.filter(n => n.name.toLowerCase().includes(f)) : notes;
+}

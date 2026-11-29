@@ -58,14 +58,17 @@ The build **warns**, listing filenames, when:
   - title with the highlight mark, and the summary as an italic lede
   - body rendered by `marked` + `DOMPurify`
   - heading markers turned into "From a.md, c.md" lines, which are hidden in print
-- **Dithered scenes** (an addition to the prototype): every topic gets a seeded 1-bit landscape (sky, sun or moon, layered hills) made with 8×8 Bayer ordered dithering in `src/lib/dither.ts`. It's generated from the slug with no image files or fetches, and drawn as an SVG mask filled with `--ink` so it follows light and dark mode. It appears as a banner at the top of the article sheet, a 40px tile beside each sidebar topic, and a larger scene in the "Pick a topic" empty state. Scenes are decorative (`aria-hidden`), hidden in print and left out of downloads.
+- **Theme** (a change from the prototype's colors; its layout and print rules still apply): a hologram palette with light (pearl) and dark (deep-space) modes, following the system setting. Tokens `--h1`..`--h4` make up an iridescent foil gradient (`--holo`) used for accents. Print stays black on white.
+- **Dithered scenes** (an addition to the prototype): every topic gets a seeded 1-bit landscape (sky, sun or moon, layered hills) made with 8×8 Bayer ordered dithering in `src/lib/dither.ts`. It's generated from the slug with no image files or fetches, and drawn as an SVG mask filled with the `--holo` foil (slowly shifting; static when reduced motion is set) so it follows light and dark mode. It appears as a banner at the top of the article sheet, a 40px tile beside each sidebar topic, and a larger scene in the "Pick a topic" / "Pick a note" empty state. Scenes are decorative (`aria-hidden`), hidden in print and left out of downloads.
+- **Article layout:** a header with a "Topic" label, the title, the summary and meta chips (notes, updated, minutes to read, sections; screen only). Then a "Contents" block listing every `##` and `###` heading, numbered 1, 1.1, …, with links that scroll to the heading (the hash route is kept). Contents is printed. Each `##` starts a numbered section separated by a rule; `###` has a left accent bar.
+- **Notes tab:** the sidebar has Topics and Notes tabs. Notes lists every file in `content/notes/` (unsorted ones included) with its topic or "Unsorted" and its added date, and "Find a note" filters by filename. A note opens at `#/n/<file>`, showing the filename, its topic link and added date, and the content rendered as Markdown with a Rendered / Plain text toggle (`.txt` notes are always plain). Note names in the sources panel link here. Empty states: "No notes yet", "No notes match.", "Pick a note".
 - **Sources panel:** "Built from N notes (not printed)". Each note shows its name, added date, and a View/Hide toggle for the raw text.
 - **Toolbar:** Topics back button (mobile only), Print, and Download HTML. Both downloads are built in the browser as a Blob using the prototype's `PRINT_CSS`. Download all sorts topics by title and adds a TOC and page breaks. Downloads strip the `[[n]]` markers.
 - **Empty states:**
   - Sidebar with no topics: "No topics yet"
   - Main area with no topic selected: "Pick a topic"
   - Search with no hits: "No topics match."
-- **Routing:** hash routes (`#/t/<slug>`) so deep links work on GitHub Pages, and Vite `base: './'` so the repo name doesn't matter.
+- **Routing:** hash routes (`#/t/<slug>` for topics, `#/n/<file>` for notes) so deep links work on GitHub Pages, and Vite `base: './'` so the repo name doesn't matter.
 
 ## Adding notes (Claude Code workflow)
 The project skill `.claude/skills/add-notes/SKILL.md` holds the prototype's classify and synthesize rules. Steps:

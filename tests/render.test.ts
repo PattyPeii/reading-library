@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { filterTopics, fmtDate, markersToMarkdown, plural, slugFromHash } from "../src/lib/render.ts";
+import type { Topic } from "../src/lib/types.ts";
+
+describe("markersToMarkdown", () => {
+  const names = ["a.md", "b.md", "c.md"];
+
+  it("turns a heading marker into a From line", () => {
+    const out = markersToMarkdown("## Caching [[1,3]]\nText", names, true);
+    expect(out).toBe('## Caching\n\n<p class="src">From a.md, c.md</p>\n\nText');
+  });
+
+  it("drops duplicate and out-of-range refs", () => {
+    expect(markersToMarkdown("## X [[2,2,9]]", names, true)).toBe('## X\n\n<p class="src">From b.md</p>\n');
+    expect(markersToMarkdown("## X [[9]]", names, true)).toBe("## X");
+  });
+
+  it("strips markers without a source line when sources are off", () => {
+    expect(markersToMarkdown("## X [[1]]\n### Y [[2,3]]", names, false)).toBe("## X\n### Y");
+  });
+
+  it("escapes note names", () => {
+    expect(markersToMarkdown("## X [[1]]", ["<b>.md"], true)).toContain("From &lt;b&gt;.md");
+  });
+
+  it("leaves other lines alone", () => {
+    expect(markersToMarkdown("Plain [[ text\n- item", names, true)).toBe("Plain [[ text\n- item");
+  });
+});
+
+describe("fmtDate", () => {
+  it("formats YYYY-MM-DD as a local date without shifting the day", () => {
+    expect(fmtDate("2026-11-26")).toContain("26");
+    expect(fmtDate("2026-11-26")).toContain("2026");
+  });
+  it("returns empty for missing or malformed dates", () => {
+    expect(fmtDate(null)).toBe("");
+    expect(fmtDate("26/11/2026")).toBe("");
+  });
+});
+
+describe("filterTopics", () => {
+  const t = (title: string, summary = ""): Topic => ({ slug: title, title, summary, updated: null, sources: [], markdown: "" });
+  const topics = [t("HTTP caching", "Cache headers"), t("Agents", "How coding agents work")];
+
+  it("matches title or summary, case-insensitively", () => {
+    expect(filterTopics(topics, "http").map(x => x.title)).toEqual(["HTTP caching"]);
+    expect(filterTopics(topics, "CODING").map(x => x.title)).toEqual(["Agents"]);
+  });
+  it("returns everything for an empty query and nothing for no hits", () => {
+    expect(filterTopics(topics, "  ")).toHaveLength(2);
+    expect(filterTopics(topics, "zzz")).toHaveLength(0);
+  });
+});
+
+describe("slugFromHash", () => {
+  it("reads #/t/<slug>", () => {
+    expect(slugFromHash("#/t/http-caching")).toBe("http-caching");
+    expect(slugFromHash("#/t/a%20b")).toBe("a b");
+  });
+  it("returns null for other hashes", () => {
+    expect(slugFromHash("")).toBeNull();
+    expect(slugFromHash("#/")).toBeNull();
+    expect(slugFromHash("#/x/y")).toBeNull();
+  });
+});
+
+describe("plural", () => {
+  it("adds s except for one", () => {
+    expect(plural(1, "note")).toBe("1 note");
+    expect(plural(0, "note")).toBe("0 notes");
+    expect(plural(4, "topic")).toBe("4 topics");
+  });
+});

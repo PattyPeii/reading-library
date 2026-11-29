@@ -37,14 +37,24 @@ aside{background:var(--panel); border-right:1px solid var(--line); display:flex;
 .btn:hover{border-color:var(--accent)}
 .search{margin:0 18px 10px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--paper); width:calc(100% - 36px)}
 .topics{list-style:none; margin:0; padding:4px 10px 12px; overflow:auto; flex:1}
-.topics li a{all:unset; display:block; width:100%; box-sizing:border-box; padding:10px 10px; border-radius:6px; cursor:pointer}
+.topics li a{all:unset; display:flex; gap:12px; align-items:flex-start; width:100%; box-sizing:border-box; padding:10px 10px; border-radius:6px; cursor:pointer}
 .topics li a:hover{background:color-mix(in srgb, var(--paper) 60%, transparent)}
 .topics li a:focus-visible{outline:2px solid var(--accent)}
+.topics .t-text{min-width:0; flex:1}
 .topics .t-title{font-family:var(--serif); font-size:15.5px; line-height:1.3}
 .topics li.on .t-title{background:linear-gradient(transparent 55%, var(--mark) 55%)}
 .topics .t-meta{color:var(--muted); font-size:12.5px; margin-top:3px}
 .linkbtn{all:unset; cursor:pointer; color:var(--accent); font-weight:500}
 .linkbtn:focus-visible{outline:2px solid var(--accent)}
+
+/* Dithered scenes: a 1-bit SVG mask filled with the ink token, so they follow the theme. */
+.dither{background:var(--ink); mask-size:100% 100%; -webkit-mask-size:100% 100%; mask-repeat:no-repeat; -webkit-mask-repeat:no-repeat}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .dither{background:color-mix(in srgb, var(--ink) 62%, var(--paper))} }
+:root[data-theme="dark"] .dither{background:color-mix(in srgb, var(--ink) 62%, var(--paper))}
+.d-thumb{flex:none; width:40px; height:40px; border-radius:4px; margin-top:2px; opacity:.82}
+.topics li.on .d-thumb, .topics li a:hover .d-thumb{opacity:1}
+.d-banner{aspect-ratio:192/44; margin:-56px -64px 40px; border-radius:3px 3px 0 0}
+.d-hero{aspect-ratio:120/48; margin:0 0 24px; border-radius:4px}
 
 main{overflow:auto; min-height:0; position:relative}
 .toolbar{position:sticky; top:0; z-index:5; display:flex; gap:8px; align-items:center; padding:10px 24px; background:var(--bg); border-bottom:1px solid var(--line)}
@@ -92,6 +102,7 @@ article .src{font-family:var(--sans); font-size:12.5px; color:var(--accent); mar
   .toolbar{top:env(safe-area-inset-top,0px); padding:10px 14px; flex-wrap:wrap}
   body.reading::before{content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top,0px); z-index:10; background:var(--bg)}
   .sheet{margin:0; border:0; border-radius:0; padding:28px 20px}
+  .d-banner{margin:-28px -20px 26px; border-radius:0}
   .sources{margin:0 auto 40px; padding:0 20px}
   article{font-size:17px}
   article h1.title{font-size:28px}

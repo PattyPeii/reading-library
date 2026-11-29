@@ -58,6 +58,7 @@ The build **warns**, listing filenames, when:
   - title with the highlight mark, and the summary as an italic lede
   - body rendered by `marked` + `DOMPurify`
   - heading markers turned into "From a.md, c.md" lines, which are hidden in print
+- **Dithered scenes** (an addition to the prototype): every topic gets a seeded 1-bit landscape (sky, sun or moon, layered hills) made with 8×8 Bayer ordered dithering in `src/lib/dither.ts`. It's generated from the slug with no image files or fetches, and drawn as an SVG mask filled with `--ink` so it follows light and dark mode. It appears as a banner at the top of the article sheet, a 40px tile beside each sidebar topic, and a larger scene in the "Pick a topic" empty state. Scenes are decorative (`aria-hidden`), hidden in print and left out of downloads.
 - **Sources panel:** "Built from N notes (not printed)". Each note shows its name, added date, and a View/Hide toggle for the raw text.
 - **Toolbar:** Topics back button (mobile only), Print, and Download HTML. Both downloads are built in the browser as a Blob using the prototype's `PRINT_CSS`. Download all sorts topics by title and adds a TOC and page breaks. Downloads strip the `[[n]]` markers.
 - **Empty states:**

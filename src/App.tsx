@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Library, Note, Topic } from "./lib/types.ts";
 import { bodyToHtml, filterTopics, fmtDate, plural, slugFromHash } from "./lib/render.ts";
+import { ditherMaskUrl } from "./lib/dither.ts";
+
+/** Decorative 1-bit dithered scene, coloured by var(--ink) through a CSS mask. Hidden in print. */
+function Dither({ seed, w, h, className }: { seed: string; w: number; h: number; className: string }) {
+  const url = ditherMaskUrl(seed, w, h);
+  return <div className={`dither no-print ${className}`} aria-hidden="true" style={{ maskImage: url, WebkitMaskImage: url }} />;
+}
 
 function useHashSlug(): string | null {
   const [slug, setSlug] = useState(() => slugFromHash(location.hash));
@@ -48,10 +55,13 @@ export default function App({ library }: { library: Library }) {
           {list.map(t => (
             <li key={t.slug} className={t.slug === topic?.slug ? "on" : ""}>
               <a href={`#/t/${encodeURIComponent(t.slug)}`} aria-current={t.slug === topic?.slug ? "page" : undefined}>
-                <div className="t-title">{t.title}</div>
-                <div className="t-meta">
-                  {plural(t.sources.length, "note")}
-                  {t.updated ? `, updated ${fmtDate(t.updated)}` : ""}
+                <Dither seed={t.slug} w={20} h={20} className="d-thumb" />
+                <div className="t-text">
+                  <div className="t-title">{t.title}</div>
+                  <div className="t-meta">
+                    {plural(t.sources.length, "note")}
+                    {t.updated ? `, updated ${fmtDate(t.updated)}` : ""}
+                  </div>
                 </div>
               </a>
             </li>
@@ -72,6 +82,7 @@ function Empty() {
   return (
     <div className="empty">
       <div className="drop">
+        <Dither seed="reading-library" w={120} h={48} className="d-hero" />
         <h2>Pick a topic</h2>
         <p>Notes on the same subject are merged into one page you can read and print.</p>
       </div>
@@ -105,6 +116,7 @@ function TopicView({ topic, noteByName }: { topic: Topic; noteByName: Map<string
         </button>
       </div>
       <div className="sheet">
+        <Dither seed={topic.slug} w={192} h={44} className="d-banner" />
         <article>
           <h1 className="title">
             <span>{topic.title}</span>

@@ -6,6 +6,7 @@ import {
   filterNotes,
   filterTopics,
   fmtDate,
+  inlineToHtml,
   isPlainText,
   noteToHtml,
   plural,
@@ -167,11 +168,7 @@ function Empty({ notes }: { notes: boolean }) {
 
 function Toc({ items, onGo }: { items: TocItem[]; onGo: (id: string) => void }) {
   if (items.length < 2) return null;
-  const groups: { head: TocItem; subs: TocItem[] }[] = [];
-  for (const it of items) {
-    if (it.level === 2 || !groups.length) groups.push({ head: it, subs: [] });
-    else groups[groups.length - 1].subs.push(it);
-  }
+  const groups = groupToc(items);
   const link = (it: TocItem) => (
     <a
       href={`#${it.id}`}
@@ -182,6 +179,7 @@ function Toc({ items, onGo }: { items: TocItem[]; onGo: (id: string) => void }) 
     >
       <span className="num">{it.num}</span>
       <span className="txt">{it.text}</span>
+      {it.minutes != null && <span className="min no-print">{it.minutes} min</span>}
     </a>
   );
   return (
@@ -203,6 +201,94 @@ function Toc({ items, onGo }: { items: TocItem[]; onGo: (id: string) => void }) 
       </ol>
     </nav>
   );
+}
+
+/** Groups ### items under their ##. */
+function groupToc(items: TocItem[]) {
+  const groups: { head: TocItem; subs: TocItem[] }[] = [];
+  for (const it of items) {
+    if (it.level === 2 || !groups.length) groups.push({ head: it, subs: [] });
+    else groups[groups.length - 1].subs.push(it);
+  }
+  return groups;
+}
+
+/** Compact contents that follows the reader: the current section is highlighted and its subsections shown. */
+function LiveToc({ items, active, onGo, className }: { items: TocItem[]; active: string | null; onGo: (id: string) => void; className: string }) {
+  const groups = groupToc(items);
+  const activeGroup = groups.find(g => g.head.id === active || g.subs.some(s => s.id === active))?.head.id ?? null;
+  const link = (it: TocItem, on: boolean) => (
+    <a
+      href={`#${it.id}`}
+      className={on ? "on" : undefined}
+      aria-current={on ? "location" : undefined}
+      onClick={e => {
+        e.preventDefault();
+        onGo(it.id);
+      }}
+    >
+      <span className="num">{it.num}</span>
+      <span className="txt">{it.text}</span>
+    </a>
+  );
+  return (
+    <nav className={`live-toc no-print ${className}`} aria-label="Contents">
+      <p className="live-head">Contents</p>
+      <ol>
+        {groups.map(g => (
+          <li key={g.head.id} className={g.head.id === activeGroup ? "open" : undefined}>
+            {link(g.head, g.head.id === active || (g.head.id === activeGroup && !g.subs.some(s => s.id === active)))}
+            {g.head.id === activeGroup && g.subs.length > 0 && (
+              <ol>
+                {g.subs.map(sub => (
+                  <li key={sub.id}>{link(sub, sub.id === active)}</li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** Tracks which heading the reader is in and how far through the article they are. */
+function useReadingPosition(mainRef: React.RefObject<HTMLElement | null>, toc: TocItem[], key: string) {
+  const [active, setActive] = useState<string | null>(null);
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const top = main.getBoundingClientRect().top + (main.querySelector<HTMLElement>(".toolbar")?.offsetHeight ?? 0) + 32;
+      let current: string | null = null;
+      for (const it of toc) {
+        const el = document.getElementById(it.id);
+        if (el && el.getBoundingClientRect().top <= top) current = it.id;
+      }
+      setActive(current);
+      const art = main.querySelector<HTMLElement>("article");
+      if (art) {
+        const r = art.getBoundingClientRect();
+        const span = r.height - (main.clientHeight - (top - main.getBoundingClientRect().top));
+        setProgress(span > 0 ? Math.min(1, Math.max(0, (top - r.top) / span)) : 1);
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    main.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      main.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [mainRef, toc, key]);
+  return { active, progress };
 }
 
 function TopicView({
@@ -229,8 +315,19 @@ function TopicView({
       return next;
     });
 
+  const { active, progress } = useReadingPosition(mainRef, toc, topic.slug);
+  const [tocOpen, setTocOpen] = useState(false);
+  useEffect(() => setTocOpen(false), [topic.slug]);
+  useEffect(() => {
+    if (!tocOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTocOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [tocOpen]);
+
   // Hash routes own location.hash, so contents links scroll the main pane instead of navigating.
   const go = (id: string) => {
+    setTocOpen(false);
     const el = document.getElementById(id);
     const main = mainRef.current;
     if (!el || !main) return;
@@ -245,10 +342,21 @@ function TopicView({
           Topics
         </a>
         <span className="spacer" />
+        {toc.length > 1 && (
+          <button className="btn toc-btn" aria-expanded={tocOpen} onClick={() => setTocOpen(o => !o)}>
+            Contents
+          </button>
+        )}
         <button className="btn" onClick={() => window.print()}>
           Print
         </button>
+        <div className="progress" aria-hidden="true">
+          <span style={{ transform: `scaleX(${progress})` }} />
+        </div>
+        {tocOpen && <LiveToc items={toc} active={active} onGo={go} className="toc-pop" />}
       </div>
+      <div className="read-wrap">
+      <div className="read-col">
       <div className="sheet">
         <Dither seed={topic.slug} w={192} h={44} className="d-banner" />
         <article>
@@ -266,6 +374,16 @@ function TopicView({
               {toc.length > 0 && <li>{plural(toc.filter(t => t.level === 2).length, "section")}</li>}
             </ul>
           </header>
+          {topic.takeaways.length > 0 && (
+            <section className="takeaways" aria-label="Key takeaways">
+              <h2>Key takeaways</h2>
+              <ul>
+                {topic.takeaways.map((t, i) => (
+                  <li key={i} dangerouslySetInnerHTML={{ __html: inlineToHtml(t) }} />
+                ))}
+              </ul>
+            </section>
+          )}
           <Toc items={toc} onGo={go} />
           <div className="body" dangerouslySetInnerHTML={{ __html: html }} />
         </article>
@@ -285,6 +403,9 @@ function TopicView({
           </div>
         ))}
       </section>
+      </div>
+      {toc.length > 1 && <LiveToc items={toc} active={active} onGo={go} className="rail" />}
+      </div>
     </>
   );
 }

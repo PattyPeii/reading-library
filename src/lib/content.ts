@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { gitAddedDates } from "./gitDates.ts";
-import { sourceMarkers, unmarkedHeadings } from "./markdown.ts";
+import { sourceMarkers, unknownCallouts, unmarkedHeadings } from "./markdown.ts";
 import type { Issue, Library, Note, Topic, Validation } from "./types.ts";
 
 const NOTE_EXT = /\.(md|markdown|txt)$/i;
@@ -102,6 +102,11 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
       errors.push({ file: rel, message: "`sources` must be a non-empty list of note filenames" });
       continue;
     }
+    let takeaways: string[] = [];
+    if (data.takeaways != null) {
+      if (Array.isArray(data.takeaways) && data.takeaways.every(t => typeof t === "string" && t.trim())) takeaways = data.takeaways.map(t => t.trim());
+      else errors.push({ file: rel, message: "`takeaways` must be a list of short sentences" });
+    }
     if (!title) continue;
     topics.push({
       slug: file.replace(TOPIC_EXT, ""),
@@ -109,6 +114,7 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
       summary: typeof data.summary === "string" ? data.summary.trim() : "",
       updated: toDateString(data.updated),
       sources: (sources as string[]).map(s => s.trim()),
+      takeaways,
       markdown: body.trim(),
     });
   }
@@ -153,6 +159,9 @@ export function validate(library: Library): Validation {
     }
     if (/^#\s/m.test(t.markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "")))
       warnings.push({ file: rel, message: "body has a # heading; use ## and ### (the title comes from frontmatter)" });
+    if (!t.takeaways.length) warnings.push({ file: rel, message: "no `takeaways` in frontmatter; add 3 to 5 key points" });
+    for (const c of unknownCallouts(t.markdown))
+      warnings.push({ file: rel, message: `body line ${c.line}: unknown callout [!${c.kind}]; use SUMMARY, DEFINITION, NUMBERS, WARNING or EXAMPLE` });
     const unmarked = unmarkedHeadings(t.markdown);
     if (unmarked.length) warnings.push({ file: rel, message: `heading${unmarked.length > 1 ? "s" : ""} without a [[n]] source marker on body line ${unmarked.join(", ")}` });
   }

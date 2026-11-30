@@ -47,6 +47,22 @@ How to write it:
 - Where notes disagree, say so in the text.
 - Translate any non-English content into English, keeping proper names and technical terms accurate.
 - Use Markdown: `##` for sections, `###` for subsections, and lists, tables and code blocks only where they help. No `#` heading in the body; the title comes from frontmatter.
+- Make the page fast to read:
+  - **Takeaways:** 3 to 5 short sentences in the `takeaways` frontmatter list, the most important points of the whole page. Bold the key term in each. Inline Markdown only.
+  - **Section summary:** right after every `##` heading, one sentence saying what the section concludes: `> [!SUMMARY] One sentence.`
+  - **Callouts**, used sparingly (about one per section at most) and only around material already in the text: `> [!DEFINITION]` for a key definition, `> [!NUMBERS]` for a cluster of key figures, `> [!WARNING]` for a pitfall or risk, `> [!EXAMPLE]` for a case study or worked example. Each line of the callout starts with `>`.
+  - **Flows:** turn any sequence of steps, stages or a pipeline into a flow block instead of ASCII art. One step per line, `Step | optional caption`; a line ending with `:` starts a labeled row (for before/after comparisons):
+    ````md
+    ```flow
+    Traditional:
+    Implementation | 1-3 weeks
+    Review
+    AI-driven:
+    AI implementation | minutes or hours
+    Review
+    ```
+    ````
+  - Keep paragraphs short and put the key term in bold the first time it appears.
 - End every `##` and `###` heading line with the numbers of the notes that section draws on, in double brackets, for example `## How caching works [[1,3]]`. The numbers are 1-based positions in `sources`.
 - Don't mention notes, files or the author in the article text.
 
@@ -56,11 +72,16 @@ File format:
 title: <short, specific title for the tag's subject>
 summary: <one sentence saying what the page covers>
 updated: <today, YYYY-MM-DD>
+takeaways:
+  - "<key point with the **key term** in bold>"
 sources:
   - first-note.md
   - second-note.md
 ---
 ## First section [[1,2]]
+
+> [!SUMMARY] What this section concludes, in one sentence.
+
 ...
 ```
 

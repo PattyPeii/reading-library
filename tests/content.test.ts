@@ -97,7 +97,7 @@ describe("invalid fixtures fail with a clear message", () => {
 describe("validate edge cases", () => {
   const lib = (over: Partial<Library["topics"][0]>, addedAt: string | null = null): Library => ({
     notes: [{ name: "a.md", content: "a", tags: ["t"], addedAt, topicSlugs: [] }],
-    topics: [{ slug: "t", title: "T", summary: "", updated: "2026-11-01", sources: ["a.md"], markdown: "## A [[1]]", ...over }],
+    topics: [{ slug: "t", title: "T", summary: "", updated: "2026-11-01", sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]", ...over }],
   });
 
   it("warns when a note was added after the page was updated", () => {
@@ -114,8 +114,8 @@ describe("validate edge cases", () => {
         { name: "b.md", content: "b", tags: ["t"], addedAt: null, topicSlugs: [] },
       ],
       topics: [
-        { slug: "t", title: "T", summary: "", updated: null, sources: ["a.md"], markdown: "## A [[1]]" },
-        { slug: "u", title: "U", summary: "", updated: null, sources: ["a.md"], markdown: "## A [[1]]" },
+        { slug: "t", title: "T", summary: "", updated: null, sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]" },
+        { slug: "u", title: "U", summary: "", updated: null, sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]" },
       ],
     };
     const v = validate(l);
@@ -149,6 +149,23 @@ describe("validate edge cases", () => {
       "topics/t.md: body has a # heading; use ## and ### (the title comes from frontmatter)",
       "topics/t.md: heading without a [[n]] source marker on body line 3",
     ]);
+  });
+
+  it("warns when takeaways are missing and on unknown callouts", () => {
+    expect(messages(validate(lib({ takeaways: [], markdown: "## A [[1]]\n> [!TIP] x\n> [!WARNING] y" })).warnings)).toEqual([
+      "topics/t.md: no `takeaways` in frontmatter; add 3 to 5 key points",
+      "topics/t.md: body line 2: unknown callout [!TIP]; use SUMMARY, DEFINITION, NUMBERS, WARNING or EXAMPLE",
+    ]);
+  });
+
+  it("parses takeaways and errors when they aren't a list of strings", () => {
+    expect(load("valid").library.topics[0].takeaways).toEqual(["Adults need **7 to 9** hours."]);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rl-"));
+    fs.mkdirSync(path.join(dir, "notes"));
+    fs.mkdirSync(path.join(dir, "topics"));
+    fs.writeFileSync(path.join(dir, "notes", "a.md"), "---\ntags: [x]\n---\nbody");
+    fs.writeFileSync(path.join(dir, "topics", "x.md"), "---\ntitle: X\ntakeaways: one line\nsources: [a.md]\n---\n## A [[1]]");
+    expect(messages(loadLibrary(dir, { gitDates: false }).validation.errors)).toEqual(["topics/x.md: `takeaways` must be a list of short sentences"]);
   });
 
   it("errors when sources is missing or empty", () => {

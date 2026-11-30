@@ -2,25 +2,37 @@
 title: AI-assisted software development
 summary: "How AI changes the way software is built and what it is built with: coding agents, context and harness engineering, the AI-driven SDLC and the developer's new role, plus how to build AI features and conversational agents into applications."
 updated: 2026-11-29
+takeaways:
+  - "**Agent = model + harness**: the harness around the model accounts for roughly 90% of agent performance."
+  - "Implementation shrinks to minutes or hours, so the bottlenecks become **specification quality and verification**."
+  - "Vibe coding is fine for prototypes; production software needs **agentic engineering** with tests, evals and review."
+  - "**Context engineering** (rules files, skills, dynamic context) raises first-pass success and controls token spend."
+  - "Agents write about **80%** of a feature fast; the last 20% still needs human judgment."
 sources:
   - The New SDLC with Vibe Coding and Agentic Engineering.md
   - The AI Organization_.md
 ---
 ## From syntax to intent [[1]]
 
+> [!SUMMARY] Coding is moving from writing syntax to expressing intent, and what separates vibe coding from agentic engineering is how output gets verified.
+
 Software engineering is going through its biggest change since high-level programming languages. The core activity is moving from writing syntax (grammar, type annotations, curly braces) to expressing intent, with agentic systems turning that intent into verified software. The source is a May 2026 paper by Addy Osmani, Shubham Saboo and Sokratis Kartakis.
 
-Adoption figures from early 2026:
-
-- **85%** of professional developers regularly use AI coding tools.
-- **51%** use them daily.
-- About **41%** of all new code is AI-generated.
+> [!NUMBERS]
+> Adoption figures from early 2026:
+>
+> - **85%** of professional developers regularly use AI coding tools.
+> - **51%** use them daily.
+> - About **41%** of all new code is AI-generated.
 
 The tooling has evolved quickly:
 
-```
-Autocomplete (~2021) -> Inline suggestions (~2022) -> Chat-based generation (~2023)
-  -> Coding agents (~2024-25) -> Autonomous agents (~2025-26)
+```flow
+Autocomplete | ~2021
+Inline suggestions | ~2022
+Chat-based generation | ~2023
+Coding agents | ~2024-25
+Autonomous agents | ~2025-26
 ```
 
 The shift has a cost. Casual **vibe coding**, where a developer prompts an AI, accepts the raw output and pastes error messages back without systematic oversight, creates hidden technical debt, high token costs and security risk. Dependable enterprise software needs **agentic engineering**, in which AI works inside a system of harness scaffolding, context engineering, automated evaluation and human architectural governance.
@@ -35,7 +47,17 @@ The main points:
 
 ## How AI agents work [[1]]
 
+> [!SUMMARY] An agent is a self-correcting loop built from a model, tools, memory, orchestration and deployment.
+
 A chatbot answers once and waits. An **AI agent** runs an autonomous, self-correcting loop: perceive the goal → plan steps → act through tools → observe results → iterate or stop.
+
+```flow
+Perceive the goal
+Plan steps
+Act through tools
+Observe results
+Iterate or stop
+```
 
 Every agent has five components:
 
@@ -46,6 +68,8 @@ Every agent has five components:
 - **Deployment:** production infrastructure for hosting, identity, scaling and observability.
 
 ## Vibe coding versus agentic engineering [[1]]
+
+> [!SUMMARY] Vibe coding, structured AI-assisted coding and agentic engineering sit on a spectrum; risk falls as verification becomes systematic.
 
 Andrej Karpathy coined *vibe coding* casually in February 2025 to describe letting developers "fully give in to the vibes" and leave the coding to AI. By 2026 the industry no longer treated vibe coding and disciplined engineering as a binary, but as points on a spectrum:
 
@@ -63,6 +87,8 @@ Andrej Karpathy coined *vibe coding* casually in February 2025 to describe letti
 > "Telling a CTO that your team is vibe coding their payment processing system will, and should, raise alarm bells. Telling that same CTO that your team practices agentic engineering, with AI handling implementation under human-designed constraints while test coverage ensures correctness, is a fundamentally different conversation."
 
 ## Context engineering [[1]]
+
+> [!SUMMARY] Agents need the same structured context a skilled developer would: six types of context, split into static and dynamic, with skills loaded on demand.
 
 Prompt engineering is giving way to **context engineering**: systematically giving agents structured, high-signal information about the codebase, architecture, conventions and intent. As the paper puts it, models "don't need cleverly worded instructions as much as they need the same context that a skilled human developer would need to do good work."
 
@@ -82,17 +108,31 @@ Prompt engineering is giving way to **context engineering**: systematically givi
 
 ### Agent skills [[1]]
 
-**Agent skills** are a key pattern for dynamic context. They are portable bundles of procedural knowledge that use progressive disclosure: the agent loads light metadata at startup, pulls in the full instructions when a task matches, and reads detailed reference documents only while executing. This avoids context rot and lets an agent handle specialized domain tasks efficiently.
+> [!DEFINITION]
+> **Agent skills** are a key pattern for dynamic context. They are portable bundles of procedural knowledge that use progressive disclosure: the agent loads light metadata at startup, pulls in the full instructions when a task matches, and reads detailed reference documents only while executing. This avoids context rot and lets an agent handle specialized domain tasks efficiently.
 
 ## The AI-driven SDLC [[1]]
 
+> [!SUMMARY] Implementation shrinks from weeks to minutes or hours, so specification quality and verification become the human bottlenecks.
+
 Agile and DevOps shortened release cycles to weeks. The AI-driven SDLC compresses implementation from weeks to minutes or hours, so the human bottlenecks become **specification quality** and **verification capability**.
 
-```
-Traditional: Requirements (2-3d) -> Design (1-2d) -> Implementation (1-3w)
-             -> Testing (3-5d) -> Review (2-3d) -> Maintenance
-AI-driven:   Requirements & specs -> Architecture & design -> AI implementation (mins/hrs)
-             -> Output & trajectory evals -> Review -> Maintenance
+```flow
+Traditional:
+Requirements | 2-3 days
+Design | 1-2 days
+Implementation | 1-3 weeks
+Testing | 3-5 days
+Review | 2-3 days
+Maintenance
+
+AI-driven:
+Requirements & specs
+Architecture & design
+AI implementation | minutes or hours
+Output & trajectory evals
+Review
+Maintenance
 ```
 
 ### Phase by phase [[1]]
@@ -110,12 +150,15 @@ In the **factory model**, the developer's output is not code but the system that
 
 ## Harness engineering [[1]]
 
+> [!SUMMARY] The harness around the model, not the model itself, decides most of an agent's performance.
+
 A raw model is only an engine; it can't build a product without the machinery around it. "The model is the engine. The harness is the car, the road, and the traffic laws."
 
-Public benchmarks show the harness dominates performance:
-
-- On **Terminal Bench 2.0**, changing only the harness, with no model change, moved a coding agent from outside the top 30 into the **top 5**.
-- A LangChain study raised an agent's benchmark score by **13.7 points** purely by refining the system prompt, tools and harness middleware around a fixed model.
+> [!NUMBERS]
+> Public benchmarks show the harness dominates performance:
+>
+> - On **Terminal Bench 2.0**, changing only the harness, with no model change, moved a coding agent from outside the top 30 into the **top 5**.
+> - A LangChain study raised an agent's benchmark score by **13.7 points** purely by refining the system prompt, tools and harness middleware around a fixed model.
 
 Harness components surround the model: instructions and rules (AGENTS.md), tools and MCP servers, sandboxes and runtimes, orchestration and sub-agents, guardrails and hooks, and observability and tracing. "Most agent failures, examined honestly, are configuration failures."
 
@@ -127,6 +170,8 @@ Harness components surround the model: instructions and rules (AGENTS.md), tools
 4. **Review, deployment and maintenance: observing the harness.** Deterministic hooks enforce security checks (for example blocking hardcoded secrets before commit), and dashboards track token spend, latency and agent drift.
 
 ## The developer's changing role [[1]]
+
+> [!SUMMARY] Developers switch between conductor and orchestrator modes, and their judgment matters most in the last 20% of each feature.
 
 ### Conductor and orchestrator [[1]]
 
@@ -142,9 +187,12 @@ Developers move fluidly between two modes:
 
 ### The 80% problem [[1]]
 
-Agents can write about 80% of a feature fast. The last 20% (edge cases, failure modes, complex business logic, architectural fit) needs deep human expertise. Because AI mistakes often look syntactically correct, developers must not accept output blindly and should focus their judgment where context matters most. "Generation is solved. Verification, judgment, and direction are the new craft."
+> [!WARNING]
+> Agents can write about 80% of a feature fast. The last 20% (edge cases, failure modes, complex business logic, architectural fit) needs deep human expertise. Because AI mistakes often look syntactically correct, developers must not accept output blindly and should focus their judgment where context matters most. "Generation is solved. Verification, judgment, and direction are the new craft."
 
 ## Coding agents in practice [[1]]
+
+> [!SUMMARY] Developers meet agents in the editor, the terminal and the background; agents built as products need production frameworks and open protocols.
 
 ### Where developers meet agents [[1]]
 
@@ -156,15 +204,19 @@ Agents can write about 80% of a feature fast. The last 20% (edge cases, failure 
 
 When the product itself is an agent (for example a customer refund agent or a compliance monitor), developers move from scripts to production frameworks. **Google's Agents CLI** (`uvx google-agents-cli setup`) lets command-line coding agents scaffold, evaluate, deploy and observe agents through the **Agent Development Kit (ADK)** and **Agent Engine**. Multi-agent systems are coordinated with shared session state, the **Model Context Protocol (MCP)** for tool integration, and the **Agent2Agent (A2A)** protocol for delegating tasks between agents.
 
-In an early-2026 Anthropic engineering experiment, a team of autonomous agents coordinating over multi-agent protocols built a working **C compiler in Rust in two weeks**, with human engineers acting only as architectural arbiters.
+> [!EXAMPLE]
+> In an early-2026 Anthropic engineering experiment, a team of autonomous agents coordinating over multi-agent protocols built a working **C compiler in Rust in two weeks**, with human engineers acting only as architectural arbiters.
 
 ## Building AI into applications [[2]]
+
+> [!SUMMARY] Put AI in every application, but in systems of engagement and services around core systems, never inside them.
 
 Coding agents change how software is written; the other half of the technical transformation is what the software does. The goal for technical departments is AI in every application: infuse existing applications with AI to improve engagement and productivity, and build conversational interfaces, while keeping experimental AI apart from rigid core systems.
 
 ### Keep AI out of the systems of record [[2]]
 
-Don't embed unproven or experimental AI models directly into rigid, monolithic systems of record such as COBOL core banking or heavy ERPs. Instead, expose those core systems through APIs and build AI features in agile systems of engagement or standalone microservices.
+> [!WARNING]
+> Don't embed unproven or experimental AI models directly into rigid, monolithic systems of record such as COBOL core banking or heavy ERPs. Instead, expose those core systems through APIs and build AI features in agile systems of engagement or standalone microservices.
 
 ### Infusing AI into existing applications [[2]]
 
@@ -189,6 +241,8 @@ Don't embed unproven or experimental AI models directly into rigid, monolithic s
 - **Deploy omni-channel.** Keep bot logic separate from third-party channels (Alexa, Slack, WhatsApp) so the organization keeps full ownership of customer data, interface branding and underlying services. Examples are BMW's offline in-car conversational assistant and Telefónica's Movistar Home.
 
 ## Recommendations [[1]]
+
+> [!SUMMARY] Keep rules files and evals, audit what agents produce, and treat context as versioned code.
 
 ### For individual developers [[1]]
 

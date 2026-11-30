@@ -1,3 +1,6 @@
+---
+tags: [mlops, ai-governance]
+---
 ### Executive Briefing: Designing Machine Learning Systems
 
 #### Executive Summary

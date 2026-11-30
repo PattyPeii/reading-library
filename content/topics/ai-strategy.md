@@ -1,11 +1,13 @@
 ---
-title: The AI organization
-summary: How enterprises move from isolated AI use cases to becoming an AI organization, across technical departments, business units and employees, with case studies and measured results.
-updated: 2026-11-26
+title: AI strategy and the AI organization
+summary: "How enterprises move from isolated AI use cases to becoming AI organizations: the shift to systems of intelligence, aligning AI with business priorities, choosing and funding use cases, the economics of AI-assisted development, and what leaders should do."
+updated: 2026-11-29
 sources:
   - The AI Organization_.md
+  - databricks-ai-governance-key-concepts.md
+  - The New SDLC with Vibe Coding and Agentic Engineering.md
 ---
-## Overview [[1]]
+## Overview [[1,2,3]]
 
 The move from traditional software development to artificial intelligence is the defining organizational shift of the modern era. Earlier digital transformations digitized enterprise processes into **systems of record** and extended them through **systems of engagement**. The current era adds **systems of intelligence**, which use deep learning, perception and cognitive reasoning to change how businesses operate, engage customers and innovate.
 
@@ -16,6 +18,8 @@ Drawing on technical leaders, case studies and enterprise transformations (inclu
 3. **Employees (outer ring):** upskill talent, encourage cross-functional collaboration, democratize AI tools, and build a culture grounded in data, ethics and human-centric use.
 
 Early adopters show that AI returns are immediate and non-trivial: revenue forecast variance cut in half, customer support call volume down 30% while saving $100 million in capital expenditure, rare disease diagnosis shortened from years to days, and credit default rates sharply lowered while loan approvals rose.
+
+Becoming an AI organization is also a governance question. AI programs can't be isolated IT initiatives: they have to be part of corporate strategic planning and enterprise risk management, and aligned with organizational priorities so they deliver measurable value. And as AI moves into software development itself, leaders have to judge AI tools by their total cost, not only by how fast developers work.
 
 ## From hand-coded rules to machine learning [[1]]
 
@@ -62,33 +66,18 @@ Today's state of the art is **narrow AI** (or weak AI), which reaches or surpass
 - **Middle: business units.** Pair technical teams with functional units (sales, marketing, HR, finance) and vertical domains to re-engineer core processes.
 - **Outer: employees.** Upskill back-office and front-line workers so they use AI in daily work.
 
-## Technical transformation: AI in every application [[1]]
+## Aligning AI with the business [[2]]
 
-### Keep AI out of the systems of record [[1]]
+AI programs must align with organizational priorities to deliver measurable value. The framework supports centralized policy with distributed execution across business units:
 
-Don't embed unproven or experimental AI models directly into rigid, monolithic systems of record such as COBOL core banking or heavy ERPs. Instead, expose those core systems through APIs and build AI features in agile systems of engagement or standalone microservices.
+| Dimension | Objective | Execution |
+| --- | --- | --- |
+| Accountability | Define clear decision authority and operational responsibility | Assign ownership across executive boards, AI ethics committees, data stewards and development teams |
+| Operating structure | Keep business units agile | Enforce central governance policy while allowing distributed workspace development through Unity Catalog |
+| Adaptability | Stay aligned with changing technology and markets | Review governance periodically and adjust based on performance metrics |
+| Risk and compliance | Identify and reduce enterprise-wide exposure | Build continuous risk audits, incident management and policy compliance checks into daily work |
 
-### Infusing AI into existing applications [[1]]
-
-**Engagement:**
-
-- **Recommender systems** use collaborative filtering (similarities in user behavior) and content-based filtering (item attributes extracted with computer vision or NLP). They drive 75% of viewer activity on Netflix and 35% of purchases on Amazon.
-- **Personalization** uses reinforcement learning to optimize interface layouts and push notifications dynamically, as on the Xbox home screen and in Windows 10 system notifications.
-- **Natural interfaces and augmented reality** provide hands-free, multimodal input: Helpicto (voice and pictograms for communication with people with autism), Chevron (HoloLens AR for refinery maintenance) and Oslo University Hospital (HoloLens 3D surgical navigation).
-
-**Productivity:**
-
-- **Data entry and OCR:** automated invoice processing (for example Dinero in Denmark) and computer-vision object recognition for assessing damage in insurance claims.
-- **Smart assist and autocompletion:** inline code completion (Visual Studio IntelliCode), email reply suggestions (Outlook, Gmail, LinkedIn) and automatic slide formatting (PowerPoint Design Ideas).
-- **Cognitive search:** extracting metadata from unstructured assets (PDFs, images, raw audio) to build unified searchable indexes, such as Microsoft's public research portal for the JFK assassination files.
-
-### Building conversational AI agents [[1]]
-
-- **Start narrow.** Begin with chatbots that have an explicit user scope, and don't over-promise. Focus on decision flows, conditional data entry and exploratory search.
-- **Grow into omni-bots.** Bring specialized chatbots together under one enterprise dispatcher hub, such as Unilever's internal **Una** bot for HR and operations, or Telefónica's customer-facing **Aura**.
-- **Move to deep-learning dialogue.** Go from static intent matching to continuous multi-turn dialogue models trained on real customer service conversations, as deployed at scale by HP, Macy's and Microsoft Support.
-- **Add knowledge and personality.** Ingest static FAQs with tools such as Azure QnA Maker and use persona modeling (such as Project Personality Chat) for natural, on-brand chitchat.
-- **Deploy omni-channel.** Keep bot logic separate from third-party channels (Alexa, Slack, WhatsApp) so the organization keeps full ownership of customer data, interface branding and underlying services. Examples are BMW's offline in-car conversational assistant and Telefónica's Movistar Home.
+Formal oversight needs dedicated bodies, such as an **AI governance board** and an **AI ethics committee**. They provide cross-functional leadership, set clear escalation paths for ethical or compliance concerns, and make sure AI investments deliver strong ROI without exceeding the organization's risk appetite.
 
 ## Business transformation: AI in every process [[1]]
 
@@ -129,6 +118,22 @@ Use cases are prioritized differently by zone:
 | Retail | Personalization, dynamic pricing, smart digital shelving, automated in-store video analytics (for example Kroger EDGE digital shelf displays, automated restocking and spill detection) |
 | Public sector | Robotic process automation (RPA), cognitive search over public records, tax fraud detection, public fleet management and demand forecasting |
 
+## The economics of AI development [[3]]
+
+Judging AI tools only by developer speed misses the total cost. Leaders have to manage the balance between **capital expenditure (CapEx)** and **operational expenditure (OpEx)**, much of it driven by token consumption.
+
+| Workflow | Upfront investment (CapEx) | Ongoing costs (OpEx) | Outcome |
+| --- | --- | --- | --- |
+| Vibe coding | Low: basic AI subscriptions, no setup | High: token burn, maintenance, security fixes | Unstructured prompt loops cause context collapse; the maintenance tax grows non-linearly |
+| Agentic engineering | High: harness design, specs, evals, rules | Low: pre-tested code, predictable token use | Upfront harness work maximizes first-pass success; sustainable scale |
+
+Vibe coding starts cheap and its costs compound quickly; agentic engineering costs more at the start but keeps the marginal cost per feature flat and low.
+
+Two financial levers stand out:
+
+- **Context engineering.** Keeping static context small and using targeted dynamic context avoids wasting thousands of input tokens per interaction. "In the token economy, context engineering is not just a technical skill—it is a financial strategy."
+- **Model routing.** Sending every small edit to a top frontier model isn't financially sustainable. Good harnesses send complex planning to frontier models and routine test generation, code review and linting to smaller, faster, cheaper models.
+
 ## People behind AI: three profiles [[1]]
 
 ### Julián: rare disease diagnosis [[1]]
@@ -166,9 +171,18 @@ Under her leadership Accenture built more than 10,000 proofs of concept, leading
 - **Internal operations:** Accenture's own sales engine scores 45,000 active opportunities and predicts deal success with 97% accuracy. A global financial institution's financial crime detection saved $230 million, cut false-positive alerts by 60%, and flagged vulnerable customers (for example through illness or job loss) for specialized care.
 - **Industry:** a global oil and gas operator deployed more than 100 production AI models; optimizing liquefied natural gas (LNG) production and trading unlocked $100 million a year, and cut-to-well analytics reduced cost estimation variance by 30%.
 
-## Recommendations for leaders [[1]]
+## Recommendations for leaders [[1,3]]
+
+### Building the AI organization [[1]]
 
 1. **Set up multidisciplinary AI task forces.** Combine engineers, data scientists and business leaders in one team, judged on shared business outcomes rather than algorithm metrics alone.
 2. **Standardize the modernization strategy.** Keep AI decoupled from core systems of record. Add prebuilt AI services to systems of engagement, and build proprietary omni-channel conversational interfaces for long-term differentiation.
 3. **Balance the innovation portfolio.** Use *agile value modeling* to spread AI investment across all four zones, so that low-margin efficiency projects (productivity zone) don't crowd out defensive or offensive transformation (incubation and transformation zones).
 4. **Invest in data and cultural readiness.** Upskill staff through data-driven education, adopt a transparent responsible-AI framework, and run technical teams as capability hubs that empower every employee.
+
+### Preparing the organization for AI-assisted development [[3]]
+
+1. **Invest in production foundations.** Build testing, observability, security sandboxing and eval pipelines before scaling AI development.
+2. **Standardize on open protocols.** Adopt MCP for tool access and A2A for agent delegation to avoid vendor lock-in.
+3. **Prepare for hybrid workflows.** Redesign code review, on-call rotations and team structures with AI agents as active participants.
+4. **Hire for architectural judgment.** Value task decomposition, rigorous specification, system design and code evaluation over raw coding speed.

@@ -1,6 +1,6 @@
 # Reading Library
 
-Static, read-only site on GitHub Pages that shows merged, printable English topic pages built from .md reading notes. No server, and no AI at runtime or build time.
+Static, read-only site on GitHub Pages that shows merged, printable English topic pages built from .md reading notes. Notes carry tags; each tag is one topic page merged from every note with that tag. No server, and no AI at runtime or build time.
 
 ## Source of truth
 - docs/SPEC.md is the spec. If code and spec disagree, ask before changing either.
@@ -9,7 +9,7 @@ Static, read-only site on GitHub Pages that shows merged, printable English topi
 ## How to work
 - Build one phase from SPEC.md "Implementation plan" at a time. Stop at the end of each phase and report.
 - Before writing code for a phase, show a short plan: files to create or change, and how you will verify the "Done when" criteria.
-- When asked to add, sort, move or remove notes, follow .claude/skills/add-notes/SKILL.md. Never edit files in content/notes/ unless asked.
+- When asked to add, tag, sort, retag or remove notes, follow .claude/skills/add-notes/SKILL.md. In content/notes/, only the `tags:` frontmatter may be edited, and only as part of that workflow; never change note text unless asked.
 - Don't push or create the GitHub repo without being asked.
 
 ## Commands

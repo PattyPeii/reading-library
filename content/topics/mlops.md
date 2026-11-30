@@ -1,9 +1,10 @@
 ---
-title: Designing machine learning systems
-summary: Principles for building production ML systems, based on Chip Huyen's book, covering data engineering, sampling and labeling, features, model development and evaluation, deployment, monitoring, infrastructure and responsible AI.
-updated: 2026-11-26
+title: Production ML systems and MLOps
+summary: "How to build, deploy and run machine learning in production, based on Chip Huyen's book: data engineering, training data, features, model development and evaluation, deployment, monitoring, infrastructure and teams, plus the Databricks view of AIOps maturity and platform enablers."
+updated: 2026-11-29
 sources:
   - designing-ml-systems.md
+  - databricks-ai-governance-key-concepts.md
 ---
 ## Why systems, not just algorithms [[1]]
 
@@ -291,7 +292,28 @@ A **model store** centralizes model management by recording:
 
 A **feature store** solves three problems: feature management, feature computation, and keeping features consistent between offline training and online serving.
 
-## Users, teams and responsible AI [[1]]
+## Enterprise AIOps [[2]]
+
+In the Databricks AI Governance Framework, data, AIOps and infrastructure form the engineering foundation for building, deploying and maintaining AI systems at enterprise scale.
+
+### Four dimensions of AI maturity [[2]]
+
+1. **Data operations and integrity:** governance of data sourcing, cleaning, feature engineering, classification and lineage.
+2. **Model architecture and oversight:** iterative design, training, evaluation, explainability testing and validation against business objectives.
+3. **AI lifecycle and AIOps:** automated experiment tracking, model versioning, CI/CD and drift monitoring.
+4. **Infrastructure and platform resilience:** scalable compute, multi-cloud flexibility and secure platform operations.
+
+### Platform enablers [[2]]
+
+The Databricks Data Intelligence Platform supports this pillar with:
+
+- **Unity Catalog:** central governance of data and AI assets, with fine-grained role-based access control (RBAC), classification tags, metadata and end-to-end lineage.
+- **Delta Lake:** data integrity through ACID transactions, schema enforcement, time travel and fast processing.
+- **MLflow:** a standard ML lifecycle, with experiment tracking, a central Model Registry, and MLflow Tracing for observing GenAI agents.
+- **Databricks Workflows:** automation of data ingestion, compliance reviews, model retraining and pipeline orchestration.
+- **Infrastructure:** the Photon vectorized query engine for fast analytics, Auto Loader for raw data ingestion, and Online Tables for real-time feature serving.
+
+## Users and teams [[1]]
 
 ### Designing the user experience [[1]]
 
@@ -302,18 +324,3 @@ A **feature store** solves three problems: feature management, feature computati
 ### Team structure [[1]]
 
 Subject matter experts, such as doctors, lawyers or insurance underwriters, should take part throughout the lifecycle: problem framing, feature engineering, error analysis and UI design. Rather than splitting work into isolated functional silos, companies such as Stitch Fix favor **full-stack, end-to-end data scientists**. Chip Huyen, Eugene Yan and Eric Colson list their core skills as: version control, SQL and NoSQL, Python, pandas and Dask, data structures, probability and statistics, ML algorithms, parallel computing, REST API integration, Kubernetes and Airflow, and unit and integration testing.
-
-### When things go wrong: two case studies [[1]]
-
-**Ofqual A-level grading.** When exams were disrupted in the UK, Ofqual used an algorithm to predict students' A-level grades, and it failed publicly for three reasons:
-
-- *Bias against low-resource schools:* historical school results were weighted heavily. Students at smaller private schools benefited from teacher-assessed grades, while students at large state schools were marked down.
-- *Double disadvantage:* the model ignored demographic inequality and inconsistencies in teacher assessment across disadvantaged groups protected under the **2010 Equality Act**.
-- *Lack of transparency:* the objective function and model design were kept from teachers, students and the public until results day, so no one could give feedback in time.
-
-**Strava global heatmap.** Strava published a global heatmap of anonymized user activity. Because privacy defaulted to **opt-out**, users had to change a setting to stop being tracked. The aggregated GPS routes of soldiers exercising on base revealed the outlines, internal layouts and supply routes of secret military bases.
-
-### Responsible AI trade-offs [[1]]
-
-- **Privacy versus accuracy:** differential privacy adds noise to protect identities, but hurts accuracy disproportionately on under-represented groups.
-- **Compactness versus fairness:** compression (pruning, quantization) changes network capacity and can introduce uneven performance across demographic slices.

@@ -8,10 +8,20 @@ The layout, tokens, copy, dark mode, mobile behavior and print rules follow `doc
 ## Content format
 ```
 content/
-  notes/<any-name>.md        raw notes, flat folder, filenames unique. Never edited after commit
-  topics/<slug>.md           one merged article per topic; the filename (without .md) is the slug
+  notes/<any-name>.md        raw notes, flat folder, filenames unique. Only their `tags:` frontmatter is ever edited
+  topics/<tag>.md            one merged article per tag; the filename (without .md) is the tag and the slug
 ```
 Notes may be `.md`, `.markdown` or `.txt`.
+
+Note file (the frontmatter is optional; a note without `tags` is "untagged"):
+```md
+---
+tags: [http-caching, cdn]   # each tag is a topic; a note can have several
+---
+Raw note text…
+```
+- A tag is lowercase words joined by hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`).
+- The site shows notes without their frontmatter; tags are shown as chips.
 
 Topic file:
 ```md
@@ -19,7 +29,7 @@ Topic file:
 title: How HTTP caching works
 summary: One sentence saying what the page covers.
 updated: 2026-11-23
-sources:            # note filenames, numbered 1..n in this order
+sources:            # the notes tagged with this topic's filename, numbered 1..n in this order
   - caching-notes.md
   - cdn-reading.md
 ---
@@ -27,6 +37,7 @@ sources:            # note filenames, numbered 1..n in this order
 ...
 ```
 - `title` and `sources` are required. `summary` and `updated` (YYYY-MM-DD) are optional.
+- `sources` lists every note tagged with the topic's tag. Each page uses only the parts of its notes that fit the tag, so one note can feed several pages.
 - Body rules (from the prototype's synthesize prompt):
   - Use `##` for sections and `###` for subsections. No `#` heading in the body.
   - Every `##` and `###` heading ends with `[[n,…]]`, pointing at positions in `sources`.
@@ -38,14 +49,18 @@ This runs as `npm run check` and also as part of `npm run build`.
 
 The build **fails** when:
 - a topic is missing `title` or `sources`, or has malformed frontmatter;
-- a source isn't found in `content/notes/`;
-- a note is listed by more than one topic, or twice in the same topic;
+- a source isn't found in `content/notes/`, or doesn't carry the topic's tag;
+- a note is listed twice in the same topic;
+- a note's frontmatter is malformed, or a tag isn't lowercase words joined by hyphens;
 - `updated` is present but not YYYY-MM-DD;
 - a `[[n]]` marker is out of range (n < 1 or n > number of sources).
 
 The build **warns**, listing filenames, when:
-- a note isn't in any topic ("unsorted notes"), which is the to-do list for the next Claude Code session;
-- a note was added in a commit newer than its topic's `updated` date ("notes changed since this page was written");
+- a note has no tags ("untagged note");
+- a tag has no topic page yet ("no topic page for tag");
+- a note carries a topic's tag but isn't in its `sources`, or was added in a commit newer than the topic's `updated` date ("notes changed since this page was written");
+
+Together these warnings are the to-do list for the next Claude Code session.
 - a `##`/`###` heading has no `[[n]]` marker, or the body has a `#` heading.
 
 ## Site features
@@ -61,7 +76,8 @@ The build **warns**, listing filenames, when:
 - **Theme** (a change from the prototype's colors; its layout and print rules still apply): a hologram palette with light (pearl) and dark (deep-space) modes, following the system setting. Tokens `--h1`..`--h4` make up an iridescent foil gradient (`--holo`) used for accents. Print stays black on white.
 - **Dithered scenes** (an addition to the prototype): every topic gets a seeded 1-bit landscape (sky, sun or moon, layered hills) made with 8×8 Bayer ordered dithering in `src/lib/dither.ts`. It's generated from the slug with no image files or fetches, and drawn as an SVG mask filled with the `--holo` foil (slowly shifting; static when reduced motion is set) so it follows light and dark mode. It appears as a banner at the top of the article sheet, a 40px tile beside each sidebar topic, and a larger scene in the "Pick a topic" / "Pick a note" empty state. Scenes are decorative (`aria-hidden`), hidden in print and left out of downloads.
 - **Article layout:** a header with a "Topic" label, the title, the summary and meta chips (notes, updated, minutes to read, sections; screen only). Then a "Contents" block listing every `##` and `###` heading, numbered 1, 1.1, …, with links that scroll to the heading (the hash route is kept). Contents is printed. Each `##` starts a numbered section separated by a rule; `###` has a left accent bar.
-- **Notes tab:** the sidebar has Topics and Notes tabs. Notes lists every file in `content/notes/` (unsorted ones included) with its topic or "Unsorted" and its added date, and "Find a note" filters by filename. A note opens at `#/n/<file>`, showing the filename, its topic link and added date, and the content rendered as Markdown with a Rendered / Plain text toggle (`.txt` notes are always plain). Note names in the sources panel link here. Empty states: "No notes yet", "No notes match.", "Pick a note".
+- **Tags:** the article header shows the topic's tag as a `#tag` chip.
+- **Notes tab:** the sidebar has Topics and Notes tabs. Notes lists every file in `content/notes/` (untagged ones included) with its added date and `#tag` chips (or "Untagged"), and "Find a note" filters by filename. A note opens at `#/n/<file>`, showing the filename, its tags (each linking to its topic page when one exists) and added date, and the content rendered as Markdown with a Rendered / Plain text toggle (`.txt` notes are always plain). Note names in the sources panel link here. Empty states: "No notes yet", "No notes match.", "Pick a note".
 - **Sources panel:** "Built from N notes (not printed)". Each note shows its name, added date, and a View/Hide toggle for the raw text.
 - **Toolbar:** Topics back button (mobile only), Print, and Download HTML. Both downloads are built in the browser as a Blob using the prototype's `PRINT_CSS`. Download all sorts topics by title and adds a TOC and page breaks. Downloads strip the `[[n]]` markers.
 - **Empty states:**
@@ -73,12 +89,12 @@ The build **warns**, listing filenames, when:
 ## Adding notes (Claude Code workflow)
 The project skill `.claude/skills/add-notes/SKILL.md` holds the prototype's classify and synthesize rules. Steps:
 1. The user commits or copies new notes into `content/notes/`.
-2. In a Claude Code session, the user asks to add or sort the notes. Claude runs `npm run check` to list the unsorted notes.
-3. Claude puts each note into an existing topic only if the two would read naturally as one article. Otherwise it creates a new topic, and new notes on the same subject share one new topic.
-4. Claude rewrites each affected topic page from all of its sources and sets `updated` to today.
+2. In a Claude Code session, the user asks to add or tag the notes. Claude runs `npm run check` to list untagged notes, tags without a page, and stale pages.
+3. Claude tags each note with every existing tag whose subject it covers substantially, adding a new tag only when part of the note fits none. Tags go in the note's frontmatter.
+4. Claude writes or rewrites the page for each affected tag from the relevant parts of all its notes, and sets `updated` to today.
 5. Claude runs `npm run check` and stops so the user can review and commit.
 
-Moving or removing a note is done the same way, by asking in a session. The site has no editing UI.
+Retagging or removing a note is done the same way, by asking in a session. The site has no editing UI.
 
 ## Implementation plan
 

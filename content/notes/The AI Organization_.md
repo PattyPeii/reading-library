@@ -1,3 +1,6 @@
+---
+tags: [ai-strategy, ai-assisted-dev]
+---
 ### Briefing Document: Synthesizing "The AI Organization"
 
 #### Executive Summary

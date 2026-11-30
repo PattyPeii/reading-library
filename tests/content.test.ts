@@ -45,12 +45,12 @@ describe("loadLibrary on the valid fixture", () => {
     expect(library.topics[0].summary).toBe("");
   });
 
-  it("loads .md and .txt notes, sorted, and links them to their topic", () => {
-    expect(library.notes.map(n => [n.name, n.topicSlug])).toEqual([
-      ["caching-notes.md", "http-caching"],
-      ["cdn_reading.md", "http-caching"],
-      ["sleep-chapter-1.txt", "sleep"],
-      ["unsorted-idea.md", null],
+  it("loads .md and .txt notes, sorted, with tags, and links them to their topics", () => {
+    expect(library.notes.map(n => [n.name, n.tags, n.topicSlugs])).toEqual([
+      ["caching-notes.md", ["http-caching"], ["http-caching"]],
+      ["cdn_reading.md", ["http-caching"], ["http-caching"]],
+      ["sleep-chapter-1.txt", ["sleep"], ["sleep"]],
+      ["unsorted-idea.md", [], []],
     ]);
     expect(library.notes[2].content).toBe("Adults need 7 to 9 hours of sleep.\n");
   });
@@ -60,8 +60,12 @@ describe("loadLibrary on the valid fixture", () => {
     for (const t of library.topics) for (const s of t.sources) expect(names.has(s)).toBe(true);
   });
 
-  it("warns about the unsorted note only (fenced # line is not a heading)", () => {
-    expect(messages(validation.warnings)).toEqual(["notes/unsorted-idea.md: unsorted note: not a source of any topic"]);
+  it("strips note frontmatter from the content", () => {
+    expect(library.notes[0].content.startsWith("# Caching notes")).toBe(true);
+  });
+
+  it("warns about the untagged note only (fenced # line is not a heading)", () => {
+    expect(messages(validation.warnings)).toEqual(["notes/unsorted-idea.md: untagged note: add `tags:` to its frontmatter"]);
   });
 
   it("dates are null without git", () => {
@@ -72,7 +76,8 @@ describe("loadLibrary on the valid fixture", () => {
 describe("invalid fixtures fail with a clear message", () => {
   it.each([
     ["missing-source", ['topics/t.md: source "ghost.md" not found in notes/']],
-    ["dup-note", ['topics/second.md: note "shared.md" is already a source of topics/first.md; a note belongs to one topic']],
+    ["wrong-tag", ['topics/second.md: source "shared.md" isn\'t tagged "second"; add the tag to the note or remove it from sources']],
+    ["bad-tag", ['notes/one.md: tag "Bad Tag" must be lowercase words joined by hyphens, e.g. ai-strategy']],
     ["bad-marker", [
       "topics/t.md: body line 3: marker [[3]] is out of range (topic has 1 source)",
       "topics/t.md: body line 5: marker [[0]] is out of range (topic has 1 source)",
@@ -91,7 +96,7 @@ describe("invalid fixtures fail with a clear message", () => {
 
 describe("validate edge cases", () => {
   const lib = (over: Partial<Library["topics"][0]>, addedAt: string | null = null): Library => ({
-    notes: [{ name: "a.md", content: "a", addedAt, topicSlug: null }],
+    notes: [{ name: "a.md", content: "a", tags: ["t"], addedAt, topicSlugs: [] }],
     topics: [{ slug: "t", title: "T", summary: "", updated: "2026-11-01", sources: ["a.md"], markdown: "## A [[1]]", ...over }],
   });
 
@@ -100,6 +105,36 @@ describe("validate edge cases", () => {
       'topics/t.md: notes changed since this page was written: "a.md" was added 2026-11-05, page updated 2026-11-01',
     ]);
     expect(validate(lib({}, "2026-11-01")).warnings).toEqual([]);
+  });
+
+  it("lets one note feed several topics and warns about tags without a page", () => {
+    const l: Library = {
+      notes: [
+        { name: "a.md", content: "a", tags: ["t", "u", "v"], addedAt: null, topicSlugs: [] },
+        { name: "b.md", content: "b", tags: ["t"], addedAt: null, topicSlugs: [] },
+      ],
+      topics: [
+        { slug: "t", title: "T", summary: "", updated: null, sources: ["a.md"], markdown: "## A [[1]]" },
+        { slug: "u", title: "U", summary: "", updated: null, sources: ["a.md"], markdown: "## A [[1]]" },
+      ],
+    };
+    const v = validate(l);
+    expect(v.errors).toEqual([]);
+    expect(l.notes[0].topicSlugs).toEqual(["t", "u"]);
+    expect(messages(v.warnings)).toEqual([
+      'topics/t.md: notes changed since this page was written: tagged "t" but not in sources: "b.md"',
+      'topics/v.md: no topic page for tag "v" yet (tagged: "a.md")',
+    ]);
+  });
+
+  it("errors when a note has broken frontmatter or non-string tags", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rl-"));
+    fs.mkdirSync(path.join(dir, "notes"));
+    fs.writeFileSync(path.join(dir, "notes", "a.md"), "---\ntags: [x\n---\nbody");
+    fs.writeFileSync(path.join(dir, "notes", "b.md"), "---\ntags: [1, {a: b}]\n---\nbody");
+    const errs = messages(loadLibrary(dir, { gitDates: false }).validation.errors);
+    expect(errs[0]).toMatch(/^notes\/a\.md: frontmatter isn't valid YAML/);
+    expect(errs[1]).toBe("notes/b.md: `tags` must be a list of tag names");
   });
 
   it("errors on a bad updated date and a source listed twice", () => {

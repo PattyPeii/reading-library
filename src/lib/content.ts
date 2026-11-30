@@ -9,6 +9,8 @@ import type { Issue, Library, Note, Topic, Validation } from "./types.ts";
 const NOTE_EXT = /\.(md|markdown|txt)$/i;
 const TOPIC_EXT = /\.md$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A tag is a topic slug: lowercase a-z0-9 words joined by single hyphens. */
+export const TAG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class FrontmatterError extends Error {}
 
@@ -57,12 +59,30 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
   const errors: Issue[] = [];
   const dates = opts.gitDates === false ? new Map<string, string>() : gitAddedDates(root);
 
-  const notes: Note[] = listFiles(notesDir, NOTE_EXT).map(name => ({
-    name,
-    content: fs.readFileSync(path.join(notesDir, name), "utf8"),
-    addedAt: dates.get(path.join(notesDir, name)) ?? null,
-    topicSlug: null,
-  }));
+  const notes: Note[] = [];
+  for (const name of listFiles(notesDir, NOTE_EXT)) {
+    const rel = `notes/${name}`;
+    const raw = fs.readFileSync(path.join(notesDir, name), "utf8");
+    let data: Record<string, unknown> = {};
+    let content = raw;
+    try {
+      ({ data, body: content } = parseFrontmatter(raw));
+    } catch (e) {
+      errors.push({ file: rel, message: (e as Error).message });
+    }
+    let tags: string[] = [];
+    if (data.tags != null) {
+      const list = Array.isArray(data.tags) ? data.tags : [data.tags];
+      if (!list.every(t => typeof t === "string")) errors.push({ file: rel, message: "`tags` must be a list of tag names" });
+      else {
+        tags = [...new Set(list.map(t => t.trim()))];
+        const bad = tags.filter(t => !TAG.test(t));
+        if (bad.length) errors.push({ file: rel, message: `tag${bad.length > 1 ? "s" : ""} ${bad.map(t => `"${t}"`).join(", ")} must be lowercase words joined by hyphens, e.g. ai-strategy` });
+        tags = tags.filter(t => TAG.test(t));
+      }
+    }
+    notes.push({ name, content, tags, addedAt: dates.get(path.join(notesDir, name)) ?? null, topicSlugs: [] });
+  }
 
   const topics: Topic[] = [];
   for (const file of listFiles(topicsDir, TOPIC_EXT)) {
@@ -99,16 +119,18 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
   return { library, validation: { errors: [...errors, ...v.errors], warnings: v.warnings } };
 }
 
-/** Cross-file checks. Also fills in note.topicSlug. */
+/** Cross-file checks. Also fills in note.topicSlugs. A topic collects every note tagged with its slug. */
 export function validate(library: Library): Validation {
   const errors: Issue[] = [];
   const warnings: Issue[] = [];
   const byName = new Map(library.notes.map(n => [n.name, n]));
-  const owner = new Map<string, string>();
+  const topicSlugs = new Set(library.topics.map(t => t.slug));
+  for (const n of library.notes) n.topicSlugs = [];
 
   for (const t of library.topics) {
     const rel = `topics/${t.slug}.md`;
     if (t.updated && !DATE.test(t.updated)) errors.push({ file: rel, message: `\`updated\` must be YYYY-MM-DD, got "${t.updated}"` });
+    if (!TAG.test(t.slug)) errors.push({ file: rel, message: "the filename must be a tag: lowercase words joined by hyphens" });
 
     const seen = new Set<string>();
     for (const s of t.sources) {
@@ -116,13 +138,14 @@ export function validate(library: Library): Validation {
       seen.add(s);
       const note = byName.get(s);
       if (!note) { errors.push({ file: rel, message: `source "${s}" not found in notes/` }); continue; }
-      const prev = owner.get(s);
-      if (prev) { errors.push({ file: rel, message: `note "${s}" is already a source of topics/${prev}.md; a note belongs to one topic` }); continue; }
-      owner.set(s, t.slug);
-      note.topicSlug = t.slug;
+      if (!note.tags.includes(t.slug)) { errors.push({ file: rel, message: `source "${s}" isn't tagged "${t.slug}"; add the tag to the note or remove it from sources` }); continue; }
+      note.topicSlugs.push(t.slug);
       if (note.addedAt && t.updated && DATE.test(t.updated) && note.addedAt > t.updated)
         warnings.push({ file: rel, message: `notes changed since this page was written: "${s}" was added ${note.addedAt}, page updated ${t.updated}` });
     }
+    const missing = library.notes.filter(n => n.tags.includes(t.slug) && !seen.has(n.name));
+    if (missing.length)
+      warnings.push({ file: rel, message: `notes changed since this page was written: tagged "${t.slug}" but not in sources: ${missing.map(n => `"${n.name}"`).join(", ")}` });
 
     for (const m of sourceMarkers(t.markdown)) {
       const bad = m.refs.filter(n => n < 1 || n > t.sources.length);
@@ -134,8 +157,12 @@ export function validate(library: Library): Validation {
     if (unmarked.length) warnings.push({ file: rel, message: `heading${unmarked.length > 1 ? "s" : ""} without a [[n]] source marker on body line ${unmarked.join(", ")}` });
   }
 
-  const unsorted = library.notes.filter(n => !owner.has(n.name));
-  for (const n of unsorted) warnings.push({ file: `notes/${n.name}`, message: "unsorted note: not a source of any topic" });
+  for (const n of library.notes) if (!n.tags.length) warnings.push({ file: `notes/${n.name}`, message: "untagged note: add `tags:` to its frontmatter" });
+
+  const pageless = new Map<string, string[]>();
+  for (const n of library.notes) for (const tag of n.tags) if (!topicSlugs.has(tag)) pageless.set(tag, [...(pageless.get(tag) ?? []), n.name]);
+  for (const [tag, names] of [...pageless].sort(([a], [b]) => a.localeCompare(b)))
+    warnings.push({ file: `topics/${tag}.md`, message: `no topic page for tag "${tag}" yet (tagged: ${names.map(x => `"${x}"`).join(", ")})` });
 
   return { errors, warnings };
 }

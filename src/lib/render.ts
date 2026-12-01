@@ -1,8 +1,8 @@
 // Browser-side rendering helpers. Pure functions here are tested in Node; the
 // marked + DOMPurify step needs a DOM, so it lives in bodyToHtml only.
 import DOMPurify from "dompurify";
-import { marked } from "marked";
-import { MARKER_LINE } from "./markdown.ts";
+import { Marked, marked } from "marked";
+import { CALLOUT_LINE, CALLOUTS, MARKER_LINE } from "./markdown.ts";
 import type { Topic } from "./types.ts";
 
 const esc = (s: string): string =>
@@ -27,9 +27,85 @@ export function markersToMarkdown(body: string, names: string[], withSources: bo
     .join("\n");
 }
 
+/**
+ * `> [!KIND] text` blockquotes become callout blocks (raw HTML around Markdown, so the inside still renders).
+ * Unknown kinds are left as ordinary blockquotes. Code fences are left alone.
+ */
+export function calloutsToMarkdown(md: string): string {
+  const lines = (md || "").split("\n");
+  const out: string[] = [];
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    const m = !fence && line.match(CALLOUT_LINE);
+    const kind = m ? m[1].toUpperCase() : "";
+    if (!m || !(kind in CALLOUTS)) {
+      out.push(line);
+      continue;
+    }
+    const inner = m[2] ? [m[2]] : [];
+    while (i + 1 < lines.length && /^>/.test(lines[i + 1])) inner.push(lines[++i].replace(/^>\s?/, ""));
+    const label = CALLOUTS[kind];
+    const cls = kind === "SUMMARY" ? "sec-summary" : `callout c-${kind.toLowerCase()}`;
+    out.push(`<div class="${cls}">${label ? `<p class="callout-label">${label}</p>` : ""}`, "", ...inner, "", "</div>", "");
+  }
+  return out.join("\n");
+}
+
+export interface FlowRow {
+  label: string;
+  steps: { title: string; caption: string }[];
+}
+
+/**
+ * A ```flow block: one step per line as `Title | caption` (caption optional).
+ * A line ending with ":" starts a new labeled row. Blank lines are ignored.
+ */
+export function parseFlow(text: string): FlowRow[] {
+  const rows: FlowRow[] = [];
+  for (const raw of (text || "").split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.endsWith(":") && !line.includes("|")) {
+      rows.push({ label: line.slice(0, -1).trim(), steps: [] });
+      continue;
+    }
+    if (!rows.length) rows.push({ label: "", steps: [] });
+    const [title, ...rest] = line.split("|");
+    rows[rows.length - 1].steps.push({ title: title.trim(), caption: rest.join("|").trim() });
+  }
+  return rows.filter(r => r.steps.length);
+}
+
+export function flowToHtml(text: string): string {
+  const rows = parseFlow(text)
+    .map(
+      r =>
+        `<div class="flow-row">${r.label ? `<p class="flow-label">${esc(r.label)}</p>` : ""}<ol class="flow-steps">${r.steps
+          .map(s => `<li><span class="flow-title">${esc(s.title)}</span>${s.caption ? `<span class="flow-cap">${esc(s.caption)}</span>` : ""}</li>`)
+          .join("")}</ol></div>`,
+    )
+    .join("");
+  return `<div class="flow">${rows}</div>\n`;
+}
+
+const md = new Marked({
+  renderer: {
+    code(token) {
+      return token.lang?.trim() === "flow" ? flowToHtml(token.text) : false;
+    },
+  },
+});
+
 export function bodyToHtml(body: string, names: string[], withSources: boolean): string {
-  const html = marked.parse(markersToMarkdown(body, names, withSources), { async: false });
+  const html = md.parse(calloutsToMarkdown(markersToMarkdown(body, names, withSources)), { async: false });
   return DOMPurify.sanitize(html);
+}
+
+/** Inline Markdown (bold, code, links) for short strings such as takeaways. */
+export function inlineToHtml(text: string): string {
+  return DOMPurify.sanitize(md.parseInline(text || "", { async: false }));
 }
 
 /** "26 Nov 2026" style, from YYYY-MM-DD read as a local date (so the day never shifts). */
@@ -82,6 +158,8 @@ export interface TocItem {
   id: string;
   /** "1", "1.2" style section number. */
   num: string;
+  /** Reading minutes for a ## section, subsections included (at least 1). Not set on ###. */
+  minutes?: number;
 }
 
 /** Plain heading text: markers and simple inline Markdown removed. */
@@ -99,19 +177,31 @@ export function tocFromBody(body: string): TocItem[] {
   let fence = false;
   let h2 = 0;
   let h3 = 0;
+  let words: string[] = [];
+  let current: TocItem | null = null;
+  const close = () => {
+    if (current) current.minutes = readMinutes(words.join(" "));
+    words = [];
+  };
   for (const line of (body || "").split("\n")) {
     if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (fence) continue;
-    const m = line.match(/^(#{2,3})\s+(.+)$/);
-    if (!m) continue;
+    const m = !fence && line.match(/^(#{2,3})\s+(.+)$/);
+    if (!m) {
+      words.push(line);
+      continue;
+    }
+    if (m[1].length === 2) close();
     const level = m[1].length as 2 | 3;
     if (level === 2) {
       h2++;
       h3 = 0;
     } else h3++;
     const num = level === 2 ? `${h2}` : `${h2 || 0}.${h3}`;
-    out.push({ level, text: headingText(m[2]), id: `sec-${num.replace(".", "-")}`, num });
+    const item: TocItem = { level, text: headingText(m[2]), id: `sec-${num.replace(".", "-")}`, num };
+    if (level === 2) current = item;
+    out.push(item);
   }
+  close();
   return out;
 }
 

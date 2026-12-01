@@ -2,12 +2,20 @@
 title: AI strategy and the AI organization
 summary: "How enterprises move from isolated AI use cases to becoming AI organizations: the shift to systems of intelligence, aligning AI with business priorities, choosing and funding use cases, the economics of AI-assisted development, and what leaders should do."
 updated: 2026-11-29
+takeaways:
+  - "An AI organization works in **three layers**: technical departments, business units and employees."
+  - "Keep experimental AI **out of systems of record**; build it into systems of engagement and separate services."
+  - "Use the **Zone to Win** portfolio so quick efficiency wins don't crowd out transformation."
+  - "Judge AI development by **total cost**: vibe coding is cheap upfront but expensive to run."
+  - "Early results are large: support calls down 30%, rare disease diagnosis cut from years to days, forecast variance halved."
 sources:
   - The AI Organization_.md
   - databricks-ai-governance-key-concepts.md
   - The New SDLC with Vibe Coding and Agentic Engineering.md
 ---
 ## Overview [[1,2,3]]
+
+> [!SUMMARY] Becoming an AI organization means moving from isolated use cases to AI across technical teams, business units and employees.
 
 The move from traditional software development to artificial intelligence is the defining organizational shift of the modern era. Earlier digital transformations digitized enterprise processes into **systems of record** and extended them through **systems of engagement**. The current era adds **systems of intelligence**, which use deep learning, perception and cognitive reasoning to change how businesses operate, engage customers and innovate.
 
@@ -17,11 +25,14 @@ Drawing on technical leaders, case studies and enterprise transformations (inclu
 2. **Business units (middle ring):** align technology and business through multidisciplinary teams, using frameworks such as Geoffrey Moore's *Zone to Win* (incubation, transformation, performance, productivity) to prioritize horizontal processes (sales, marketing, HR, finance, IT, support) and proprietary vertical industry operations.
 3. **Employees (outer ring):** upskill talent, encourage cross-functional collaboration, democratize AI tools, and build a culture grounded in data, ethics and human-centric use.
 
-Early adopters show that AI returns are immediate and non-trivial: revenue forecast variance cut in half, customer support call volume down 30% while saving $100 million in capital expenditure, rare disease diagnosis shortened from years to days, and credit default rates sharply lowered while loan approvals rose.
+> [!NUMBERS]
+> Early adopters show that AI returns are immediate and non-trivial: revenue forecast variance cut in half, customer support call volume down 30% while saving $100 million in capital expenditure, rare disease diagnosis shortened from years to days, and credit default rates sharply lowered while loan approvals rose.
 
 Becoming an AI organization is also a governance question. AI programs can't be isolated IT initiatives: they have to be part of corporate strategic planning and enterprise risk management, and aligned with organizational priorities so they deliver measurable value. And as AI moves into software development itself, leaders have to judge AI tools by their total cost, not only by how fast developers work.
 
 ## From hand-coded rules to machine learning [[1]]
+
+> [!SUMMARY] Deep learning and cloud compute let machines learn from data, but people decide whether an AI transformation succeeds.
 
 Traditional software relies on explicit, step-by-step conditional statements (if-then-else). Early attempts to apply machine learning to complex tasks often failed: one example is a college project to build a tic-tac-toe-playing robotic arm with camera vision, which failed because of limited compute and feature recognition algorithms that weren't robust.
 
@@ -31,15 +42,30 @@ The resulting mission for technical leadership is to move from helping developer
 
 ## Systems of record, engagement and intelligence [[1]]
 
+> [!SUMMARY] Systems of intelligence build on the data of systems of record and engagement; today's AI is narrow AI that matches people on specific tasks.
+
 1. **Systems of record (SoR):** introduced about 30 years ago to digitize core operations such as ERP, CRM and payroll. Their focus is efficiency and operational stability.
 2. **Systems of engagement (SoE):** emerged over the last decade (websites, mobile apps) to change customer interactions and make software the core point of business differentiation, as at Netflix, Uber, Airbnb and Amazon.
 3. **Systems of intelligence (SoI):** grew out of the data produced by systems of record and engagement, using advanced algorithms to produce real-time insights, predictions and automated decisions.
 
+```flow
+Systems of record | ~30 years ago: efficiency
+Systems of engagement | last decade: differentiation
+Systems of intelligence | insights, predictions, decisions
+```
+
 The underlying difference between traditional programming and machine learning:
 
-```
-Traditional programming:  Data + Program  ---> [ Machine ] ---> Output
-Machine learning:         Data + Output   ---> [ Machine ] ---> Program
+```flow
+Traditional programming:
+Data + program
+Machine
+Output
+
+Machine learning:
+Data + output
+Machine
+Program
 ```
 
 ### Benchmarks of narrow AI [[1]]
@@ -68,6 +94,8 @@ Today's state of the art is **narrow AI** (or weak AI), which reaches or surpass
 
 ## Aligning AI with the business [[2]]
 
+> [!SUMMARY] Set policy centrally and execute in business units, with clear owners and continuous risk checks.
+
 AI programs must align with organizational priorities to deliver measurable value. The framework supports centralized policy with distributed execution across business units:
 
 | Dimension | Objective | Execution |
@@ -80,6 +108,8 @@ AI programs must align with organizational priorities to deliver measurable valu
 Formal oversight needs dedicated bodies, such as an **AI governance board** and an **AI ethics committee**. They provide cross-functional leadership, set clear escalation paths for ethical or compliance concerns, and make sure AI investments deliver strong ROI without exceeding the organization's risk appetite.
 
 ## Business transformation: AI in every process [[1]]
+
+> [!SUMMARY] Sort AI projects into four zones, judge each by the right criteria, and apply AI across horizontal functions and vertical industries.
 
 ### The Zone to Win portfolio [[1]]
 
@@ -120,7 +150,10 @@ Use cases are prioritized differently by zone:
 
 ## The economics of AI development [[3]]
 
-Judging AI tools only by developer speed misses the total cost. Leaders have to manage the balance between **capital expenditure (CapEx)** and **operational expenditure (OpEx)**, much of it driven by token consumption.
+> [!SUMMARY] Vibe coding is cheap to start and expensive to run; agentic engineering is the reverse.
+
+> [!WARNING]
+> Judging AI tools only by developer speed misses the total cost. Leaders have to manage the balance between **capital expenditure (CapEx)** and **operational expenditure (OpEx)**, much of it driven by token consumption.
 
 | Workflow | Upfront investment (CapEx) | Ongoing costs (OpEx) | Outcome |
 | --- | --- | --- | --- |
@@ -135,6 +168,8 @@ Two financial levers stand out:
 - **Model routing.** Sending every small edit to a top frontier model isn't financially sustainable. Good harnesses send complex planning to frontier models and routine test generation, code review and linting to smaller, faster, cheaper models.
 
 ## People behind AI: three profiles [[1]]
+
+> [!SUMMARY] Three leaders show AI impact coming from domain experts, social-impact builders and business-first translators.
 
 ### Julián: rare disease diagnosis [[1]]
 
@@ -172,6 +207,8 @@ Under her leadership Accenture built more than 10,000 proofs of concept, leading
 - **Industry:** a global oil and gas operator deployed more than 100 production AI models; optimizing liquefied natural gas (LNG) production and trading unlocked $100 million a year, and cut-to-well analytics reduced cost estimation variance by 30%.
 
 ## Recommendations for leaders [[1,3]]
+
+> [!SUMMARY] Build multidisciplinary teams, keep AI out of core systems, balance the portfolio, and invest in data, culture and production foundations.
 
 ### Building the AI organization [[1]]
 

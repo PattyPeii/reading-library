@@ -20,6 +20,8 @@ export interface Topic {
   updated: string | null;
   /** Note filenames, numbered 1..n in this order by the [[n]] markers. */
   sources: string[];
+  /** Short key points shown in a box under the summary (inline Markdown). Empty if not given. */
+  takeaways: string[];
   /** Markdown body, markers still present. */
   markdown: string;
 }

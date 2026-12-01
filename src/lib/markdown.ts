@@ -41,3 +41,27 @@ export function unmarkedHeadings(body: string): number[] {
   });
   return lines;
 }
+
+/** Callout kinds for `> [!KIND]` blocks in topic bodies, with their display labels. SUMMARY has no label. */
+export const CALLOUTS: Record<string, string> = {
+  SUMMARY: "",
+  DEFINITION: "Definition",
+  NUMBERS: "Key numbers",
+  WARNING: "Watch out",
+  EXAMPLE: "Example",
+};
+
+/** `> [!KIND] optional text` that opens a callout. */
+export const CALLOUT_LINE = /^>\s*\[!([A-Za-z]+)\]\s*(.*)$/;
+
+/** Callout kinds used in a body that aren't in CALLOUTS, with 1-based line numbers. Skips code fences. */
+export function unknownCallouts(body: string): { line: number; kind: string }[] {
+  const out: { line: number; kind: string }[] = [];
+  let fence = false;
+  (body || "").split("\n").forEach((text, i) => {
+    if (/^\s*(```|~~~)/.test(text)) fence = !fence;
+    const m = !fence && text.match(CALLOUT_LINE);
+    if (m && !(m[1].toUpperCase() in CALLOUTS)) out.push({ line: i + 1, kind: m[1] });
+  });
+  return out;
+}

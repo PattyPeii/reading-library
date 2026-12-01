@@ -2,11 +2,19 @@
 title: Production ML systems and MLOps
 summary: "How to build, deploy and run machine learning in production, based on Chip Huyen's book: data engineering, training data, features, model development and evaluation, deployment, monitoring, infrastructure and teams, plus the Databricks view of AIOps maturity and platform enablers."
 updated: 2026-11-29
+takeaways:
+  - "The algorithm is a **small part** of a production ML system; data, features and infrastructure decide most of the result."
+  - "**Better features beat better models**, and data leakage silently inflates offline scores."
+  - "Accuracy misleads under class imbalance; **evaluate by slice** to catch hidden failures."
+  - "Production data **drifts**: monitor, add observability, and roll out updates with canaries, A/B tests or bandits."
+  - "Cloud can reach **about 50% of the cost of revenue** at scale; mature workloads may be worth repatriating."
 sources:
   - designing-ml-systems.md
   - databricks-ai-governance-key-concepts.md
 ---
 ## Why systems, not just algorithms [[1]]
+
+> [!SUMMARY] In production the algorithm is a small part of a larger system; data, infrastructure and monitoring matter more.
 
 Deploying and scaling ML models in production involves far more than model design and algorithm choice. Chip Huyen's *Designing Machine Learning Systems* covers the principles, architecture, data engineering, evaluation, infrastructure and ethics needed to run ML in practice. Its main ideas:
 
@@ -21,6 +29,8 @@ Practitioners have praised the book widely. Josh Wills (WeaveGrid, formerly dire
 
 ## Core concepts [[1]]
 
+> [!SUMMARY] ML learns rules from data, and production adds conflicting stakeholders, latency limits and shifting data that research can ignore.
+
 ### MLOps and ML systems design [[1]]
 
 The "Ops" in MLOps comes from DevOps. Operationalizing a system means bringing it into production: deployment, monitoring and ongoing maintenance. **ML systems design** takes a holistic view of MLOps, making sure every component (infrastructure, data, features, algorithms, evaluation, deployment, monitoring, user interface and business requirements) works together to meet business goals.
@@ -32,9 +42,16 @@ The "Ops" in MLOps comes from DevOps. Operationalizing a system means bringing i
 | Traditional software | Inputs + handcrafted rules | Outputs | Explicit logic (for example static lookup tables) |
 | Machine learning (Software 2.0) | Inputs + historical outputs | Learned patterns | Statistical discovery of rules across many dimensions |
 
-```
-Traditional software:  Inputs + Patterns ---> [ Traditional software ] ---> Outputs
-Machine learning:      Inputs + Outputs  ---> [ Machine learning ]     ---> Patterns
+```flow
+Traditional software:
+Inputs + patterns
+Traditional software
+Outputs
+
+Machine learning:
+Inputs + outputs
+Machine learning
+Patterns
 ```
 
 What is hard for people (raising numbers to the power of 10) is easy for ordinary programs. What is intuitive for people, such as spotting a cat in a photo or estimating rent from complex spatial and physical features, needs ML to pick up subtle patterns.
@@ -65,6 +82,8 @@ $$\text{Loss} = \alpha \cdot \text{quality\_loss} + \beta \cdot \text{engagement
 The weights $\alpha$ and $\beta$ can be tuned by grid search, or set more rigorously with **Pareto optimization**, which optimizes several criteria at once without arbitrarily sacrificing one.
 
 ## Data engineering [[1]]
+
+> [!SUMMARY] Choose data sources, data models and architectures deliberately; broker-based designs decouple services and stream features track the present.
 
 ### Data sources [[1]]
 
@@ -105,6 +124,8 @@ Stream engines such as Apache Flink, KSQL and Spark Streaming process unbounded 
 
 ## Training data [[1]]
 
+> [!SUMMARY] Training data is never finished: sample so rare classes survive, label efficiently, and don't trust accuracy under class imbalance.
+
 ### Data and bias [[1]]
 
 Real production data is infinite and non-stationary, so curating training data is an ongoing, iterative process rather than a one-off step. Systems inherit biases from collection, spatial or temporal sampling, human labeling, and historical inequities.
@@ -131,13 +152,17 @@ Imbalance is the norm in production:
 | Resume screening | About 98% of candidates eliminated at the first stage | High-volume applicant filtering |
 | Disease screening | Very low share of positive cases | Critical early diagnosis |
 
-Overall accuracy is misleading under imbalance. If 90% of samples are negative, a model that always predicts negative scores 90% accuracy while catching no positives at all.
+> [!WARNING]
+> Overall accuracy is misleading under imbalance. If 90% of samples are negative, a model that always predicts negative scores 90% accuracy while catching no positives at all.
 
 ### Augmentation and adversarial perturbation [[1]]
 
-Transformations such as flipping and cropping images or substituting synonyms in text expand small training sets cheaply. Neural networks are also very sensitive to deliberate noise: Su et al. showed that changing **a single pixel** was enough to misclassify **67.97%** of Kaggle CIFAR-10 test images and **16.04%** of ImageNet test images.
+> [!NUMBERS]
+> Transformations such as flipping and cropping images or substituting synonyms in text expand small training sets cheaply. Neural networks are also very sensitive to deliberate noise: Su et al. showed that changing **a single pixel** was enough to misclassify **67.97%** of Kaggle CIFAR-10 test images and **16.04%** of ImageNet test images.
 
 ## Feature engineering [[1]]
+
+> [!SUMMARY] Better features beat better models; scale with training statistics only and guard against leakage.
 
 ### Features matter more than models [[1]]
 
@@ -147,9 +172,15 @@ Across industrial ML, better features improve performance more than architecture
 
 Deep learning learns features automatically for some unstructured data, but handcrafted features are still essential for tabular data and classical text work. A classical NLP pipeline:
 
-```
-Original text -> stopword removal -> lemmatization -> contraction expansion
-              -> punctuation removal -> lowercasing -> tokenization -> n-gram vector
+```flow
+Original text
+Stopword removal
+Lemmatization
+Contraction expansion
+Punctuation removal
+Lowercasing
+Tokenization
+N-gram vector
 ```
 
 **N-grams** split text into contiguous sequences of $n$ words or characters, and the vector counts how often each vocabulary n-gram occurs. For example, "I like food" over a 7-item vocabulary becomes the vector 1, 1, 0, 1, 1, 0, 1.
@@ -170,6 +201,8 @@ Leakage happens when information about the target leaks into training features, 
 - **Temporal leakage:** future information is used to predict the past. Split data by time rather than at random.
 
 ## Model development and evaluation [[1]]
+
+> [!SUMMARY] Combine uncorrelated models, calibrate probabilities, and evaluate by slice, because global metrics can hide failures.
 
 ### Ensembles [[1]]
 
@@ -197,9 +230,12 @@ A **calibrated** model's probabilities match observed rates: if it predicts a 10
 
 Coarse global metrics, such as overall accuracy or macro F1, can hide poor performance on important subgroups or minorities. Under **Simpson's paradox**, model A can look better than model B overall while model B is better in every individual slice.
 
-The classic case is UC Berkeley's 1973 graduate admissions. Overall, men were admitted at a much higher rate, suggesting gender bias. Broken down by department, women had higher admission rates in four of six departments; the aggregate hid differences in how many applied to each department and how selective each one was.
+> [!EXAMPLE]
+> The classic case is UC Berkeley's 1973 graduate admissions. Overall, men were admitted at a much higher rate, suggesting gender bias. Broken down by department, women had higher admission rates in four of six departments; the aggregate hid differences in how many applied to each department and how selective each one was.
 
 ## Deployment and serving [[1]]
+
+> [!SUMMARY] Companies run many models; choose batch or online prediction, compress models for latency, and watch cloud costs at scale.
 
 ### Many models, not one [[1]]
 
@@ -240,6 +276,8 @@ According to Synergy Research Group and a16z, in 2020 enterprise cloud spending 
 
 ## Monitoring and continuous adaptation [[1]]
 
+> [!SUMMARY] Production data drifts away from training data, so monitor, add observability and roll out updates in stages.
+
 ### Distribution shifts [[1]]
 
 A distribution shift happens when production data (the target distribution) moves away from training data (the source distribution), and accuracy declines over time.
@@ -256,12 +294,21 @@ Availability is measured as uptime under service level agreements or objectives 
 
 Model updates are validated in stages, from backtesting to canary release, A/B testing and multi-armed bandits:
 
+```flow
+Backtesting | recent history
+Canary release | e.g. 2% of traffic
+A/B testing | random split, p ≤ 0.05
+Multi-armed bandits | shift to the winner
+```
+
 - **Backtesting** evaluates a candidate model on recent historical slices. Pair it with static benchmark sets to make sure the data pipeline itself is sound.
 - **Canary release** rolls the new model out to a small subset of users (for example 2% of traffic) before full deployment.
 - **A/B testing** splits traffic randomly between two models and checks significance with a two-sample hypothesis test ($p \le 0.05$). The split must be truly random to avoid selection bias, such as desktop users all going to one model and mobile users to the other.
 - **Multi-armed bandits** shift traffic toward the better-performing model during the test, reducing the cost of serving the weaker variant.
 
 ## Infrastructure [[1]]
+
+> [!SUMMARY] ML infrastructure has four layers, from storage and compute up to the development environment, with model and feature stores in the platform layer.
 
 ### Four layers [[1]]
 
@@ -294,6 +341,8 @@ A **feature store** solves three problems: feature management, feature computati
 
 ## Enterprise AIOps [[2]]
 
+> [!SUMMARY] Databricks frames AIOps maturity in four dimensions and supports it with Unity Catalog, Delta Lake, MLflow and Workflows.
+
 In the Databricks AI Governance Framework, data, AIOps and infrastructure form the engineering foundation for building, deploying and maintaining AI systems at enterprise scale.
 
 ### Four dimensions of AI maturity [[2]]
@@ -314,6 +363,8 @@ The Databricks Data Intelligence Platform supports this pillar with:
 - **Infrastructure:** the Photon vectorized query engine for fast analytics, Auto Loader for raw data ingestion, and Online Tables for real-time feature serving.
 
 ## Users and teams [[1]]
+
+> [!SUMMARY] Keep predictions consistent, offer several outputs, fail smoothly, and involve domain experts throughout.
 
 ### Designing the user experience [[1]]
 

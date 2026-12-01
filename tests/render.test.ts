@@ -40,7 +40,7 @@ describe("fmtDate", () => {
 });
 
 describe("filterTopics", () => {
-  const t = (title: string, summary = ""): Topic => ({ slug: title, title, summary, updated: null, sources: [], markdown: "" });
+  const t = (title: string, summary = ""): Topic => ({ slug: title, title, summary, updated: null, sources: [], takeaways: [], markdown: "" });
   const topics = [t("HTTP caching", "Cache headers"), t("Agents", "How coding agents work")];
 
   it("matches title or summary, case-insensitively", () => {
@@ -88,9 +88,9 @@ describe("tocFromBody", () => {
   const body = "## One [[1]]\ntext\n### Sub `a` [[1]]\n```\n## not a heading\n```\n## Two **b** [[2]]\n### Sub2\n#### deep";
   it("lists ## and ### with numbers, skipping fences and markers", () => {
     expect(tocFromBody(body)).toEqual([
-      { level: 2, text: "One", id: "sec-1", num: "1" },
+      { level: 2, text: "One", id: "sec-1", num: "1", minutes: 1 },
       { level: 3, text: "Sub a", id: "sec-1-1", num: "1.1" },
-      { level: 2, text: "Two b", id: "sec-2", num: "2" },
+      { level: 2, text: "Two b", id: "sec-2", num: "2", minutes: 1 },
       { level: 3, text: "Sub2", id: "sec-2-1", num: "2.1" },
     ]);
   });
@@ -107,5 +107,45 @@ describe("readMinutes and filterNotes", () => {
   });
   it("filters notes by name", () => {
     expect(filterNotes([{ name: "Alpha.md" }, { name: "beta.txt" }], "ALP")).toEqual([{ name: "Alpha.md" }]);
+  });
+});
+
+import { calloutsToMarkdown, flowToHtml, parseFlow } from "../src/lib/render.ts";
+import { unknownCallouts } from "../src/lib/markdown.ts";
+
+describe("section minutes", () => {
+  it("counts words of a ## section and its subsections", () => {
+    const words = (n: number) => Array(n).fill("w").join(" ");
+    const toc = tocFromBody(`## A\n${words(440)}\n### A1\n${words(220)}\n## B\n${words(10)}`);
+    expect(toc.map(t => t.minutes)).toEqual([3, undefined, 1]);
+  });
+});
+
+describe("calloutsToMarkdown", () => {
+  it("wraps known callouts in a labeled block and keeps the inside as Markdown", () => {
+    expect(calloutsToMarkdown("> [!DEFINITION] **Agent**: a loop\n> second line\nafter")).toBe(
+      '<div class="callout c-definition"><p class="callout-label">Definition</p>\n\n**Agent**: a loop\nsecond line\n\n</div>\n\nafter',
+    );
+  });
+  it("renders SUMMARY without a label, accepts text on the next line, and is case-insensitive", () => {
+    expect(calloutsToMarkdown("> [!summary]\n> In short.")).toBe('<div class="sec-summary">\n\nIn short.\n\n</div>\n');
+  });
+  it("leaves unknown kinds and fenced code alone", () => {
+    expect(calloutsToMarkdown("> [!FOO] x")).toBe("> [!FOO] x");
+    expect(calloutsToMarkdown("```\n> [!NOTE] x\n```")).toBe("```\n> [!NOTE] x\n```");
+    expect(unknownCallouts("> [!FOO] x\n> [!WARNING] y\n```\n> [!BAR]\n```")).toEqual([{ line: 1, kind: "FOO" }]);
+  });
+});
+
+describe("flow blocks", () => {
+  it("parses labeled rows and captions", () => {
+    expect(parseFlow("Old:\nA | 2d\nB\n\nNew:\nC | mins | fast")).toEqual([
+      { label: "Old", steps: [{ title: "A", caption: "2d" }, { title: "B", caption: "" }] },
+      { label: "New", steps: [{ title: "C", caption: "mins | fast" }] },
+    ]);
+    expect(parseFlow("A\nB")).toEqual([{ label: "", steps: [{ title: "A", caption: "" }, { title: "B", caption: "" }] }]);
+  });
+  it("escapes step text", () => {
+    expect(flowToHtml("<b> | x&y")).toContain('<span class="flow-title">&lt;b&gt;</span><span class="flow-cap">x&amp;y</span>');
   });
 });

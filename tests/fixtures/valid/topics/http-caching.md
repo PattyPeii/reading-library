@@ -2,6 +2,8 @@
 title: How HTTP caching works
 summary: Freshness, revalidation and where caches live.
 updated: 2026-11-20
+takeaways:
+  - Freshness comes from max-age.
 sources:
   - caching-notes.md
   - cdn_reading.md

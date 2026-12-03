@@ -1,19 +1,20 @@
 ---
 title: AI strategy and the AI organization
-summary: "How enterprises move from isolated AI use cases to becoming AI organizations: the shift to systems of intelligence, aligning AI with business priorities, choosing and funding use cases, the economics of AI-assisted development, and what leaders should do."
-updated: 2026-11-29
+summary: "How enterprises move from isolated AI use cases to becoming AI organizations: the shift to systems of intelligence, aligning AI with business priorities, choosing and funding use cases, building defensible products on foundation models, the economics of AI-assisted development, and what leaders should do."
+updated: 2026-12-03
 takeaways:
   - "An AI organization works in **three layers**: technical departments, business units and employees."
   - "Keep experimental AI **out of systems of record**; build it into systems of engagement and separate services."
   - "Use the **Zone to Win** portfolio so quick efficiency wins don't crowd out transformation."
   - "Judge AI development by **total cost**: vibe coding is cheap upfront but expensive to run."
-  - "Early results are large: support calls down 30%, rare disease diagnosis cut from years to days, forecast variance halved."
+  - "Thin wrappers around model APIs are not a moat; defend with **data flywheels, distribution and domain UX**."
 sources:
   - The AI Organization_.md
   - databricks-ai-governance-key-concepts.md
   - The New SDLC with Vibe Coding and Agentic Engineering.md
+  - ai-engineering-foundation-models.md
 ---
-## Overview [[1,2,3]]
+## Overview [[1,2,3,4]]
 
 > [!SUMMARY] Becoming an AI organization means moving from isolated use cases to AI across technical teams, business units and employees.
 
@@ -29,6 +30,8 @@ Drawing on technical leaders, case studies and enterprise transformations (inclu
 > Early adopters show that AI returns are immediate and non-trivial: revenue forecast variance cut in half, customer support call volume down 30% while saving $100 million in capital expenditure, rare disease diagnosis shortened from years to days, and credit default rates sharply lowered while loan approvals rose.
 
 Becoming an AI organization is also a governance question. AI programs can't be isolated IT initiatives: they have to be part of corporate strategic planning and enterprise risk management, and aligned with organizational priorities so they deliver measurable value. And as AI moves into software development itself, leaders have to judge AI tools by their total cost, not only by how fast developers work.
+
+**Foundation models** (large language and multimodal models offered as services) have lowered the barrier to entry further: general-purpose models handle many tasks out of the box, so the strategic questions shift to which use cases to pursue, how much autonomy to give AI, and how to stay defensible when competitors can call the same models.
 
 ## From hand-coded rules to machine learning [[1]]
 
@@ -147,6 +150,66 @@ Use cases are prioritized differently by zone:
 | Financial services | Just-in-time credit assessment, default prediction, automated compliance, algorithmic trade execution (for example QuarterSpot: default rates down more than 50%, loan approvals up more than 15%, costs down 83%) |
 | Retail | Personalization, dynamic pricing, smart digital shelving, automated in-store video analytics (for example Kroger EDGE digital shelf displays, automated restocking and spill detection) |
 | Public sector | Robotic process automation (RPA), cognitive search over public records, tax fraud detection, public fleet management and demand forecasting |
+
+## Building products on foundation models [[4]]
+
+> [!SUMMARY] Foundation models make AI products cheap to start, so value depends on picking the right use cases, rolling out autonomy gradually and building moats beyond the model.
+
+### Market drivers [[4]]
+
+Three forces are driving the rapid growth of applications built on foundation models:
+
+1. **General-purpose capabilities.** One model handles translation, coding, reasoning and summarization out of the box, which reduces the need for task-specific architectures.
+2. **Surging capital investment.** Corporate spending and venture capital in AI have surged.
+3. **Model-as-a-Service (MaaS).** APIs from commercial labs (OpenAI, Anthropic, Google) separate infrastructure management from application logic, so developers with little ML background can build intelligent tools with plain-language prompts or light code wrappers.
+
+> [!NUMBERS]
+> - Goldman Sachs estimates AI investment will reach **$100 billion** in the US and **$200 billion** globally by 2025.
+> - FactSet data shows **1 in 3** S&P 500 companies mentioned AI in Q2 2023 earnings calls; those companies saw a **4.6%** average stock price increase, against **2.4%** for the others.
+
+### Where foundation models are used [[4]]
+
+Analysis of top open-source projects and enterprise deployments points to eight main application categories:
+
+| Category | What it covers | Examples and figures |
+| --- | --- | --- |
+| Software development | The most adopted use case: code completion, text-to-SQL, UI-to-code, automated documentation | GitHub Copilot, DB-GPT, screenshot-to-code, AgentGPT. McKinsey: AI doubles developer productivity for documentation and speeds code generation and refactoring by 25–50% |
+| Creative image and video | Marketing media, social photos, design mockups | Midjourney, Adobe Firefly, Runway, Sora. Midjourney reached $200M in annual recurring revenue within 18 months without traditional venture capital |
+| Writing and communication | Drafts, email replies, performance reviews, SEO, copywriting, docs | An MIT study (Noy & Zhang, 2023): professionals using ChatGPT finished writing tasks 40% faster with 18% higher quality |
+| Education | Personalized curricula, tailored explanations, debate partners, automated grading | Khan Academy, Duolingo |
+| Conversational bots | Customer support, virtual companions, medical intake guides, smart game NPCs | Convai, Inworld |
+| Information aggregation | Summarizing long texts, legal disclosures, internal communications ("talk to your docs") | |
+| Data organization and extraction | **Intelligent data processing (IDP)**: structured JSON or database entries from PDFs, receipts, invoices, contracts | IDP is projected to reach $12.81 billion by 2030 (32.9% CAGR) |
+| Workflow automation and agents | Multi-step execution: calling tools and APIs, browsing the web, running shell commands | |
+
+### Rolling out autonomy: crawl, walk, run [[4]]
+
+To limit deployment risk, enterprises increase AI autonomy in stages, for example with Microsoft's **Crawl-Walk-Run** framework:
+
+```flow
+Crawl | human-in-the-loop co-pilot; a person approves every output before it goes out
+Walk | AI runs workflows in internal settings (knowledge bases, ticket triage)
+Run | AI handles customers directly or triggers production actions
+```
+
+### Choosing use cases and building moats [[4]]
+
+Organizations weigh AI initiatives by their strategic risk exposure:
+
+- **Business continuity.** Industries highly exposed to automation (document processing, translation, tax preparation) must adopt AI to avoid becoming obsolete. Gartner found that 7% of executives adopted generative AI purely for business continuity.
+- **Margin and efficiency.** AI in customer support, sales lead generation and competitive intelligence directly improves unit economics.
+- **Competitive moats.** Pure software wrappers around commercial model APIs are at high risk whenever base models gain new capabilities.
+
+> [!WARNING]
+> A thin wrapper around someone else's model is not defensible. Sustainable moats come from **proprietary data flywheels** (capturing unique workflow inputs and user interaction data to keep improving models), **distribution** (deep integration into existing enterprise channels) and **domain UX** (a better interface for complex domain-specific tasks).
+
+### Risks of building on external models [[4]]
+
+Products built on foundation models depend on fast-moving outside factors:
+
+- **API dependence and margin compression.** Third-party providers can change prices, impose rate limits or deprecate models without warning.
+- **Legal and regulatory shifts.** Europe's GDPR, US Executive Orders on AI and evolving copyright and IP law create risk around training on proprietary web-scraped content.
+- **Data depletion.** Researchers project that high-quality, human-written public internet text will run out between 2026 and 2028.
 
 ## The economics of AI development [[3]]
 

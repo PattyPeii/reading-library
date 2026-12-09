@@ -1,7 +1,7 @@
 ---
 title: AI-assisted software development
-summary: "How AI changes the way software is built and what it is built with: coding agents, context and harness engineering, the AI-driven SDLC and the developer's new role, plus how to build AI features and conversational agents into applications."
-updated: 2026-11-29
+summary: "How AI changes the way software is built and what it is built with: coding agents, context and harness engineering, the AI-driven SDLC and the developer's new role, design skills that improve agents' web output, plus how to build AI features and conversational agents into applications."
+updated: 2026-12-06
 takeaways:
   - "**Agent = model + harness**: the harness around the model accounts for roughly 90% of agent performance."
   - "Implementation shrinks to minutes or hours, so the bottlenecks become **specification quality and verification**."
@@ -11,6 +11,7 @@ takeaways:
 sources:
   - The New SDLC with Vibe Coding and Agentic Engineering.md
   - The AI Organization_.md
+  - github-repos-ai-web-design.md
 ---
 ## From syntax to intent [[1]]
 
@@ -106,10 +107,12 @@ Prompt engineering is giving way to **context engineering**: systematically givi
 - **Static context** is loaded on every interaction: system instructions, rule files (AGENTS.md, CLAUDE.md, GEMINI.md) and global memory. It is very reliable but costs tokens on every turn.
 - **Dynamic context** is fetched on demand: task-matched skills, tool outputs, RAG-retrieved documents and windowed session history. It scales and saves tokens, but needs well-designed retrieval.
 
-### Agent skills [[1]]
+### Agent skills [[1,3]]
 
 > [!DEFINITION]
 > **Agent skills** are a key pattern for dynamic context. They are portable bundles of procedural knowledge that use progressive disclosure: the agent loads light metadata at startup, pulls in the full instructions when a task matches, and reads detailed reference documents only while executing. This avoids context rot and lets an agent handle specialized domain tasks efficiently.
+
+Design is a clear example: open-source design skills give coding agents a designer's knowledge so they produce better-looking web pages (see "Design skills for better web output" below).
 
 ## The AI-driven SDLC [[1]]
 
@@ -206,6 +209,38 @@ When the product itself is an agent (for example a customer refund agent or a co
 
 > [!EXAMPLE]
 > In an early-2026 Anthropic engineering experiment, a team of autonomous agents coordinating over multi-agent protocols built a working **C compiler in Rust in two weeks**, with human engineers acting only as architectural arbiters.
+
+## Design skills for better web output [[3]]
+
+> [!SUMMARY] Coding agents write good code but generic-looking pages; installing design skills gives them a designer's knowledge instead of hours of prompting.
+
+AI coding agents are now very good at writing code, but their web pages often look generic, the look sometimes called **"AI slop"**. Rather than spending hours asking an agent like Claude Code to make a page prettier, the suggestion is to give it professional design knowledge up front through open-source skills and templates. These cover professional UI, animation, 3D experiences, type systems and microinteractions.
+
+> [!NUMBERS]
+> Ten popular repositories for this purpose have more than **651,000** GitHub stars combined.
+
+### UI design and taste [[3]]
+
+| Repository | What it does | Stars |
+| --- | --- | --- |
+| [Hallmark](https://github.com/Nutlope/hallmark) | Design skill from Together AI for Claude Code, Codex, Cursor and OpenCode. 50 themes and the `/hallmark redesign` and `/hallmark audit` commands give pages a distinctive identity | 67.1K |
+| [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Searchable design intelligence library: 194 design rules, 80 UI styles, color palettes, font pairings and cross-platform UX/UI guidance | 159.1K |
+| [Taste Skill](https://github.com/Leonxlnx/taste-skill) | Teaches agents art direction: uses real reference images, composes layouts, polishes small details and checks the result in a real browser | 125.8K |
+| [Jakub's Skills](https://github.com/jakubkrehel/skills) | 16 agent skills from the author of interfaces.dev that refine spacing, shadows, fonts, color, accessibility and microinteractions | 13.6K |
+| [Google Stitch Skills](https://github.com/google-labs-code/stitch-skills) | Official Google Labs skills for generating UI and web pages and extracting design systems; works with the Stitch MCP server and a Stitch API key | 16.6K |
+
+### Motion, slides and diagrams [[3]]
+
+| Repository | What it does | Stars |
+| --- | --- | --- |
+| [Scroll World](https://github.com/oso95/scroll-world) | Turns a plain landing page into a 3D experience where the camera flies seamlessly through each scene as you scroll | 11.6K |
+| [Frontend Slides](https://github.com/zarazhangrui/frontend-slides) | Builds presentations as a single HTML file with no framework, or converts PowerPoint files into animated web presentations | 33.8K |
+| [Diagram Design](https://github.com/cathrynlavery/diagram-design) | Editorial-style diagrams as a single HTML + SVG file, 54 diagram types, brand-themable; an alternative to stock Mermaid charts | 79.4K |
+| [Archify](https://github.com/tt-a1i/archify) | Turns code architecture, ideas or business processes into 10 kinds of interactive diagram, with an architecture diagnosis summary and a 1080p narrated video | 103.5K |
+
+### Starting from an existing site [[3]]
+
+**AI Website Cloner** ([repository](https://github.com/JCodesMore/ai-website-cloner-template), 40.7K stars) is a Next.js project template: the agent takes a target site's URL, analyzes its structure, design and interactions, and rebuilds it as your own project. It works best as a starting template.
 
 ## Building AI into applications [[2]]
 

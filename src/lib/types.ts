@@ -26,11 +26,29 @@ export interface Topic {
   markdown: string;
 }
 
+/** A readable English version of one note, written in the same format as a topic page. */
+export interface Digest {
+  /** Filename inside content/digests, e.g. "caching-notes.md". */
+  file: string;
+  /** Filename of the note in content/notes that this digest rewrites. */
+  note: string;
+  title: string;
+  summary: string;
+  /** YYYY-MM-DD, or null if not given. */
+  updated: string | null;
+  /** Short key points shown in a box under the summary (inline Markdown). Empty if not given. */
+  takeaways: string[];
+  /** Markdown body. */
+  markdown: string;
+}
+
 export interface Library {
   /** Sorted by updated desc, then title. */
   topics: Topic[];
   /** Sorted by name. */
   notes: Note[];
+  /** Sorted by file name. At most one per note. */
+  digests: Digest[];
 }
 
 export interface Issue {

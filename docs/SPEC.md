@@ -10,6 +10,7 @@ The layout, tokens, copy, dark mode, mobile behavior and print rules follow `doc
 content/
   notes/<any-name>.md        raw notes, flat folder, filenames unique. Only their `tags:` frontmatter is ever edited
   topics/<tag>.md            one merged article per tag; the filename (without .md) is the tag and the slug
+  digests/<note-name>.md     a readable English version of one note, in the topic page format
 ```
 Notes may be `.md`, `.markdown` or `.txt`.
 
@@ -47,6 +48,24 @@ sources:            # the notes tagged with this topic's filename, numbered 1..n
   - Each `##` section starts with a one-sentence `> [!SUMMARY]`.
   - Callouts: `> [!DEFINITION]`, `> [!NUMBERS]`, `> [!WARNING]`, `> [!EXAMPLE]` (each line starts with `>`). Other kinds are left as plain blockquotes and get a warning.
   - Flows: a ` ```flow ` block, one step per line as `Step | caption`; a line ending in `:` starts a labeled row.
+Digest file (a note's readable version; the note itself is never changed):
+```md
+---
+note: caching-notes.md   # the note this rewrites; required
+title: Short, specific title
+summary: One sentence saying what the note covers.
+updated: 2026-12-13
+takeaways:
+  - Caches decide freshness from **Cache-Control**.
+---
+## Cache headers
+
+> [!SUMMARY] One sentence.
+...
+```
+- `note` and `title` are required; at most one digest per note. The filename is the note's name without its extension, plus `.md`.
+- The body follows the topic body rules (sections, `[!SUMMARY]` lines, callouts, flows) except that headings carry no `[[n]]` markers. It covers the whole note in English, keeping every substantive idea, fact, number, example and link, translated where needed.
+
 - A note's "added" date is the date of the git commit that added it. The build reads it with `git log --diff-filter=A`; if git history is unavailable the date is null.
 
 ## Build-time validation
@@ -58,6 +77,7 @@ The build **fails** when:
 - a note is listed twice in the same topic;
 - a note's frontmatter is malformed, or a tag isn't lowercase words joined by hyphens;
 - `updated` is present but not YYYY-MM-DD;
+- a digest is missing `note` or `title`, points at a note that doesn't exist, or is the second digest for the same note;
 - a `[[n]]` marker is out of range (n < 1 or n > number of sources).
 
 The build **warns**, listing filenames, when:
@@ -65,9 +85,11 @@ The build **warns**, listing filenames, when:
 - a tag has no topic page yet ("no topic page for tag");
 - a note carries a topic's tag but isn't in its `sources`, or was added in a commit newer than the topic's `updated` date ("notes changed since this page was written");
 
-Together these warnings are the to-do list for the next Claude Code session.
+- a note has no digest ("no readable version"), or was added in a commit newer than its digest's `updated` date;
 - a `##`/`###` heading has no `[[n]]` marker, or the body has a `#` heading;
-- a topic has no `takeaways`, or the body uses an unknown callout kind.
+- a topic or digest has no `takeaways`, or the body uses an unknown callout kind; a digest has `[[n]]` markers.
+
+Together these warnings are the to-do list for the next Claude Code session.
 
 ## Site features
 - **Sidebar:**
@@ -89,7 +111,7 @@ Together these warnings are the to-do list for the next Claude Code session.
   - the Contents block shows reading minutes per `##` section (screen only);
   - a reading progress bar under the toolbar, and live contents that highlight the current section: a sticky rail beside the article at 1320px and wider, otherwise a Contents button in the toolbar that opens it as a popover (Escape closes it). Neither is printed.
 - **Tags:** the article header shows the topic's tag as a `#tag` chip.
-- **Notes tab:** the sidebar has Topics and Notes tabs. Notes lists every file in `content/notes/` (untagged ones included) with its added date and `#tag` chips (or "Untagged"), and "Find a note" filters by filename. A note opens at `#/n/<file>`, showing the filename, its tags (each linking to its topic page when one exists) and added date, and the content rendered as Markdown with a Rendered / Plain text toggle (`.txt` notes are always plain). Note names in the sources panel link here. Empty states: "No notes yet", "No notes match.", "Pick a note".
+- **Notes tab:** the sidebar has Topics and Notes tabs. Notes lists every file in `content/notes/` (untagged ones included) with its digest title (and filename) when it has one, else the filename, its added date and `#tag` chips (or "Untagged"); "Find a note" filters by filename or digest title. A note opens at `#/n/<file>`. When it has a digest, the page opens on the **Readable** version, laid out like a topic page (banner, "Source note" label, title, summary, chips for the filename, tags, added date, minutes and sections, key takeaways, contents, live contents and progress bar). A Readable / Original toggle switches to the **Original** view: the filename, its tags (each linking to its topic page when one exists) and added date, and the content rendered as Markdown with a Rendered / Plain text toggle (`.txt` notes are always plain). Notes without a digest show only the original. Note names in the sources panel link here. Empty states: "No notes yet", "No notes match.", "Pick a note".
 - **Sources panel:** "Built from N notes (not printed)". Each note shows its name, added date, and a View/Hide toggle for the raw text.
 - **Toolbar:** Topics back button (mobile only), Print, and Download HTML. Both downloads are built in the browser as a Blob using the prototype's `PRINT_CSS`. Download all sorts topics by title and adds a TOC and page breaks. Downloads strip the `[[n]]` markers.
 - **Empty states:**
@@ -104,7 +126,8 @@ The project skill `.claude/skills/add-notes/SKILL.md` holds the prototype's clas
 2. In a Claude Code session, the user asks to add or tag the notes. Claude runs `npm run check` to list untagged notes, tags without a page, and stale pages.
 3. Claude tags each note with every existing tag whose subject it covers substantially, adding a new tag only when part of the note fits none. Tags go in the note's frontmatter.
 4. Claude writes or rewrites the page for each affected tag from the relevant parts of all its notes, and sets `updated` to today.
-5. Claude runs `npm run check` and stops so the user can review and commit.
+5. Claude writes a digest (readable version) for each new note.
+6. Claude runs `npm run check` and stops so the user can review and commit.
 
 Retagging or removing a note is done the same way, by asking in a session. The site has no editing UI.
 

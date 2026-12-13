@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Library, Note, Topic } from "./lib/types.ts";
+import type { Digest, Library, Note, Topic } from "./lib/types.ts";
 import {
   addHeadingIds,
   bodyToHtml,
@@ -40,8 +40,9 @@ const topicHref = (slug: string) => `#/t/${encodeURIComponent(slug)}`;
 const noteHref = (name: string) => `#/n/${encodeURIComponent(name)}`;
 
 export default function App({ library }: { library: Library }) {
-  const { topics, notes } = library;
+  const { topics, notes, digests } = library;
   const noteByName = useMemo(() => new Map(notes.map(n => [n.name, n])), [notes]);
+  const digestByNote = useMemo(() => new Map((digests ?? []).map(d => [d.note, d])), [digests]);
   const topicBySlug = useMemo(() => new Map(topics.map(t => [t.slug, t])), [topics]);
   const route = useRoute();
   const topic = route?.kind === "topic" ? (topicBySlug.get(route.slug) ?? null) : null;
@@ -58,12 +59,13 @@ export default function App({ library }: { library: Library }) {
   // Mobile shows either the list or the page; the prototype switches with body.reading.
   useEffect(() => {
     document.body.classList.toggle("reading", !!(topic || note));
-    document.title = topic ? `${topic.title} · Reading Library` : note ? `${note.name} · Reading Library` : "Reading Library";
+    const noteTitle = note ? (digestByNote.get(note.name)?.title ?? note.name) : "";
+    document.title = topic ? `${topic.title} · Reading Library` : note ? `${noteTitle} · Reading Library` : "Reading Library";
     mainRef.current?.scrollTo(0, 0);
-  }, [topic, note]);
+  }, [topic, note, digestByNote]);
 
   const topicList = filterTopics(topics, filter);
-  const noteList = filterNotes(notes, filter);
+  const noteList = filterNotes(notes, filter, n => digestByNote.get(n.name)?.title ?? "");
   const untagged = notes.filter(n => !n.tags.length).length;
 
   return (
@@ -123,7 +125,8 @@ export default function App({ library }: { library: Library }) {
                     {isPlainText(n.name) ? "TXT" : "MD"}
                   </span>
                   <div className="t-text">
-                    <div className="t-title">{n.name}</div>
+                    <div className="t-title">{digestByNote.get(n.name)?.title ?? n.name}</div>
+                    {digestByNote.has(n.name) && <div className="t-meta t-file">{n.name}</div>}
                     <div className="t-meta">{n.addedAt ? `Added ${fmtDate(n.addedAt)}` : "Not committed yet"}</div>
                     <div className="tag-row">
                       {n.tags.length ? n.tags.map(tag => <span key={tag} className="tag">#{tag}</span>) : <span className="tag none">Untagged</span>}
@@ -141,7 +144,7 @@ export default function App({ library }: { library: Library }) {
         {topic ? (
           <TopicView topic={topic} noteByName={noteByName} mainRef={mainRef} />
         ) : note ? (
-          <NoteView note={note} topicBySlug={topicBySlug} />
+          <NoteView note={note} digest={digestByNote.get(note.name) ?? null} topicBySlug={topicBySlug} mainRef={mainRef} />
         ) : (
           <Empty notes={tab === "notes"} />
         )}
@@ -158,7 +161,7 @@ function Empty({ notes }: { notes: boolean }) {
         <h2>{notes ? "Pick a note" : "Pick a topic"}</h2>
         <p>
           {notes
-            ? "The original Markdown notes each topic page was built from."
+            ? "The notes each topic page was built from, each with a readable version and the original."
             : "Notes on the same subject are merged into one page you can read and print."}
         </p>
       </div>
@@ -291,33 +294,42 @@ function useReadingPosition(mainRef: React.RefObject<HTMLElement | null>, toc: T
   return { active, progress };
 }
 
-function TopicView({
-  topic,
-  noteByName,
+/** What the reader shows: a topic page or a note's readable version. */
+interface ReadDoc {
+  /** Changes when the page changes; resets the contents popup and scroll tracking. */
+  key: string;
+  eyebrow: string;
+  title: string;
+  summary: string;
+  takeaways: string[];
+  markdown: string;
+  /** Note names for [[n]] markers (topics only). */
+  sources: string[];
+  /** Banner seed. */
+  seed: string;
+}
+
+/** The shared reading layout: toolbar with contents and progress, banner, header, takeaways, contents and body. */
+function Reader({
+  doc,
   mainRef,
+  toolbar,
+  chips,
+  after,
 }: {
-  topic: Topic;
-  noteByName: Map<string, Note>;
+  doc: ReadDoc;
   mainRef: React.RefObject<HTMLElement | null>;
+  toolbar: React.ReactNode;
+  chips: React.ReactNode;
+  after?: React.ReactNode;
 }) {
-  const toc = useMemo(() => tocFromBody(topic.markdown), [topic]);
-  const html = useMemo(() => addHeadingIds(bodyToHtml(topic.markdown, topic.sources, true), toc), [topic, toc]);
-  const minutes = useMemo(() => readMinutes(topic.markdown), [topic]);
-  const sources = topic.sources.map(name => noteByName.get(name)).filter((n): n is Note => !!n);
-  const [openRaw, setOpenRaw] = useState<Set<string>>(new Set());
-  useEffect(() => setOpenRaw(new Set()), [topic.slug]);
+  const toc = useMemo(() => tocFromBody(doc.markdown), [doc.markdown]);
+  const html = useMemo(() => addHeadingIds(bodyToHtml(doc.markdown, doc.sources, true), toc), [doc.markdown, doc.sources, toc]);
+  const minutes = useMemo(() => readMinutes(doc.markdown), [doc.markdown]);
 
-  const toggle = (name: string) =>
-    setOpenRaw(prev => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
-
-  const { active, progress } = useReadingPosition(mainRef, toc, topic.slug);
+  const { active, progress } = useReadingPosition(mainRef, toc, doc.key);
   const [tocOpen, setTocOpen] = useState(false);
-  useEffect(() => setTocOpen(false), [topic.slug]);
+  useEffect(() => setTocOpen(false), [doc.key]);
   useEffect(() => {
     if (!tocOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTocOpen(false);
@@ -338,9 +350,7 @@ function TopicView({
   return (
     <>
       <div className="toolbar">
-        <a className="btn back" href="#/">
-          Topics
-        </a>
+        {toolbar}
         <span className="spacer" />
         {toc.length > 1 && (
           <button className="btn toc-btn" aria-expanded={tocOpen} onClick={() => setTocOpen(o => !o)}>
@@ -358,27 +368,25 @@ function TopicView({
       <div className="read-wrap">
       <div className="read-col">
       <div className="sheet">
-        <Dither seed={topic.slug} w={192} h={44} className="d-banner" />
+        <Dither seed={doc.seed} w={192} h={44} className="d-banner" />
         <article>
           <header className="art-head">
-            <p className="eyebrow">Topic</p>
+            <p className="eyebrow">{doc.eyebrow}</p>
             <h1 className="title">
-              <span>{topic.title}</span>
+              <span>{doc.title}</span>
             </h1>
-            {topic.summary && <p className="lede">{topic.summary}</p>}
+            {doc.summary && <p className="lede">{doc.summary}</p>}
             <ul className="meta-chips no-print">
-              <li className="tag-chip">#{topic.slug}</li>
-              <li>{plural(sources.length, "note")}</li>
-              {topic.updated && <li>Updated {fmtDate(topic.updated)}</li>}
+              {chips}
               <li>{minutes} min read</li>
               {toc.length > 0 && <li>{plural(toc.filter(t => t.level === 2).length, "section")}</li>}
             </ul>
           </header>
-          {topic.takeaways.length > 0 && (
+          {doc.takeaways.length > 0 && (
             <section className="takeaways" aria-label="Key takeaways">
               <h2>Key takeaways</h2>
               <ul>
-                {topic.takeaways.map((t, i) => (
+                {doc.takeaways.map((t, i) => (
                   <li key={i} dangerouslySetInnerHTML={{ __html: inlineToHtml(t) }} />
                 ))}
               </ul>
@@ -388,21 +396,7 @@ function TopicView({
           <div className="body" dangerouslySetInnerHTML={{ __html: html }} />
         </article>
       </div>
-      <section className="sources no-print" aria-label="Source notes">
-        <h2>Built from {plural(sources.length, "note")} (not printed)</h2>
-        {sources.map(n => (
-          <div className="src-row" key={n.name}>
-            <a className="name" href={noteHref(n.name)}>
-              {n.name}
-            </a>
-            {n.addedAt && <span className="date">added {fmtDate(n.addedAt)}</span>}
-            <button className="linkbtn" onClick={() => toggle(n.name)} aria-expanded={openRaw.has(n.name)}>
-              {openRaw.has(n.name) ? "Hide" : "View"}
-            </button>
-            {openRaw.has(n.name) && <pre className="raw">{n.content}</pre>}
-          </div>
-        ))}
-      </section>
+      {after}
       </div>
       {toc.length > 1 && <LiveToc items={toc} active={active} onGo={go} className="rail" />}
       </div>
@@ -410,19 +404,160 @@ function TopicView({
   );
 }
 
-function NoteView({ note, topicBySlug }: { note: Note; topicBySlug: Map<string, Topic> }) {
+function TopicView({
+  topic,
+  noteByName,
+  mainRef,
+}: {
+  topic: Topic;
+  noteByName: Map<string, Note>;
+  mainRef: React.RefObject<HTMLElement | null>;
+}) {
+  const sources = topic.sources.map(name => noteByName.get(name)).filter((n): n is Note => !!n);
+  const [openRaw, setOpenRaw] = useState<Set<string>>(new Set());
+  useEffect(() => setOpenRaw(new Set()), [topic.slug]);
+  const doc = useMemo<ReadDoc>(
+    () => ({ key: `t:${topic.slug}`, eyebrow: "Topic", title: topic.title, summary: topic.summary, takeaways: topic.takeaways, markdown: topic.markdown, sources: topic.sources, seed: topic.slug }),
+    [topic],
+  );
+
+  const toggle = (name: string) =>
+    setOpenRaw(prev => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+
+  return (
+    <Reader
+      doc={doc}
+      mainRef={mainRef}
+      toolbar={
+        <a className="btn back" href="#/">
+          Topics
+        </a>
+      }
+      chips={
+        <>
+          <li className="tag-chip">#{topic.slug}</li>
+          <li>{plural(sources.length, "note")}</li>
+          {topic.updated && <li>Updated {fmtDate(topic.updated)}</li>}
+        </>
+      }
+      after={
+        <section className="sources no-print" aria-label="Source notes">
+          <h2>Built from {plural(sources.length, "note")} (not printed)</h2>
+          {sources.map(n => (
+            <div className="src-row" key={n.name}>
+              <a className="name" href={noteHref(n.name)}>
+                {n.name}
+              </a>
+              {n.addedAt && <span className="date">added {fmtDate(n.addedAt)}</span>}
+              <button className="linkbtn" onClick={() => toggle(n.name)} aria-expanded={openRaw.has(n.name)}>
+                {openRaw.has(n.name) ? "Hide" : "View"}
+              </button>
+              {openRaw.has(n.name) && <pre className="raw">{n.content}</pre>}
+            </div>
+          ))}
+        </section>
+      }
+    />
+  );
+}
+
+/** Tag chips for a note, each linking to its topic page when one exists. */
+function NoteTagChips({ note, topicBySlug }: { note: Note; topicBySlug: Map<string, Topic> }) {
+  return (
+    <>
+      {note.tags.length === 0 && <li>Untagged</li>}
+      {note.tags.map(tag => {
+        const t = topicBySlug.get(tag);
+        return (
+          <li key={tag} className="tag-chip">
+            {t ? <a href={topicHref(t.slug)} title={t.title}>#{tag}</a> : <span title="No topic page yet">#{tag}</span>}
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+function NoteView({
+  note,
+  digest,
+  topicBySlug,
+  mainRef,
+}: {
+  note: Note;
+  digest: Digest | null;
+  topicBySlug: Map<string, Topic>;
+  mainRef: React.RefObject<HTMLElement | null>;
+}) {
+  const [readable, setReadable] = useState(!!digest);
+  useEffect(() => setReadable(!!digest), [note.name, digest]);
   const plainOnly = isPlainText(note.name);
   const [plain, setPlain] = useState(plainOnly);
   useEffect(() => setPlain(plainOnly), [note.name, plainOnly]);
   const html = useMemo(() => (plainOnly ? "" : noteToHtml(note.content)), [note, plainOnly]);
   const minutes = useMemo(() => readMinutes(note.content), [note]);
+  const doc = useMemo<ReadDoc | null>(
+    () =>
+      digest && {
+        key: `n:${note.name}`,
+        eyebrow: "Source note",
+        title: digest.title,
+        summary: digest.summary,
+        takeaways: digest.takeaways,
+        markdown: digest.markdown,
+        sources: [],
+        seed: note.name,
+      },
+    [digest, note.name],
+  );
+
+  const back = (
+    <a className="btn back" href="#/">
+      Notes
+    </a>
+  );
+  const versions = digest && (
+    <div className="seg" role="group" aria-label="Version">
+      <button className={readable ? "on" : ""} aria-pressed={readable} onClick={() => setReadable(true)}>
+        Readable
+      </button>
+      <button className={!readable ? "on" : ""} aria-pressed={!readable} onClick={() => setReadable(false)}>
+        Original
+      </button>
+    </div>
+  );
+
+  if (doc && readable)
+    return (
+      <Reader
+        doc={doc}
+        mainRef={mainRef}
+        toolbar={
+          <>
+            {back}
+            {versions}
+          </>
+        }
+        chips={
+          <>
+            <li className="file-chip" title="Original note">{note.name}</li>
+            <NoteTagChips note={note} topicBySlug={topicBySlug} />
+            {note.addedAt && <li>Added {fmtDate(note.addedAt)}</li>}
+          </>
+        }
+      />
+    );
 
   return (
     <>
       <div className="toolbar">
-        <a className="btn back" href="#/">
-          Notes
-        </a>
+        {back}
+        {versions}
         {!plainOnly && (
           <div className="seg" role="group" aria-label="Show note as">
             <button className={!plain ? "on" : ""} aria-pressed={!plain} onClick={() => setPlain(false)}>
@@ -441,20 +576,12 @@ function NoteView({ note, topicBySlug }: { note: Note; topicBySlug: Map<string, 
       <div className="sheet note-sheet">
         <article>
           <header className="art-head">
-            <p className="eyebrow">Source note</p>
+            <p className="eyebrow">{digest ? "Original note" : "Source note"}</p>
             <h1 className="title note-title">
               <span>{note.name}</span>
             </h1>
             <ul className="meta-chips no-print">
-              {note.tags.length === 0 && <li>Untagged</li>}
-              {note.tags.map(tag => {
-                const t = topicBySlug.get(tag);
-                return (
-                  <li key={tag} className="tag-chip">
-                    {t ? <a href={topicHref(t.slug)} title={t.title}>#{tag}</a> : <span title="No topic page yet">#{tag}</span>}
-                  </li>
-                );
-              })}
+              <NoteTagChips note={note} topicBySlug={topicBySlug} />
               {note.addedAt && <li>Added {fmtDate(note.addedAt)}</li>}
               <li>{minutes} min read</li>
             </ul>

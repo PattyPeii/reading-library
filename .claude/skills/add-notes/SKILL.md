@@ -12,6 +12,7 @@ Run `npm run check`. Then:
 - **Untagged notes** are the notes to tag.
 - **No topic page for tag** lists tags that need a new page.
 - **Notes changed since this page was written** are the pages to rewrite (a newly tagged note isn't in `sources` yet, or a note was added after `updated`).
+- **No readable version** lists notes that need a digest (step 4); **note changed since this readable version was written** lists digests to rewrite.
 - **Errors** must be fixed before anything else.
 
 If the user named specific notes or a topic, work on those only.
@@ -85,16 +86,46 @@ sources:
 ...
 ```
 
-## 4. Retagging or removing a note
+## 4. Write each note's readable version (digest)
+Every note also gets a readable English version at `content/digests/<note name without extension>.md`. It is the whole note, made easy to read; the note file itself stays untouched.
+
+- Cover the entire note, not just the parts used on one topic page. Keep every substantive idea, fact, number, definition, example, name and link. Don't add facts that aren't in the note.
+- Write in English. Translate non-English notes, keeping proper names and technical terms accurate.
+- Follow the note's own structure where it works, but rewrite and reorganize for clarity: merge repetition, turn long runs of text into short paragraphs, lists or tables.
+- Use the same reading aids and body rules as topic pages (section 3): `takeaways`, a `> [!SUMMARY]` line after every `##`, sparing callouts, flow blocks instead of ASCII diagrams, bold key terms, no `#` heading. Headings carry **no** `[[n]]` markers.
+- Don't mention "the note", the file or the author in the text. Name the original source (a book, paper or post) where the note does.
+- If the note has gaps (for example symbols lost in copying), leave them out rather than guess.
+
+File format:
+```md
+---
+note: <note filename, exactly as in content/notes>
+title: <short, specific title for what the note covers>
+summary: <one sentence saying what the note covers>
+updated: <today, YYYY-MM-DD>
+takeaways:
+  - "<key point with the **key term** in bold>"
+---
+## First section
+
+> [!SUMMARY] What this section concludes, in one sentence.
+
+...
+```
+
+When a note is retagged, its digest doesn't change. When a note is deleted, delete its digest too.
+
+## 5. Retagging or removing a note
 - **Add a tag:** add it to the note's `tags`, add the note to that tag's page `sources` (or create the page), and rewrite the page.
 - **Remove a tag:** take it out of the note's `tags` and out of that page's `sources`, and rewrite the page from its remaining sources, renumbering the markers. If the page has no sources left, delete it.
 - **Rename or merge tags:** retag every affected note, then rewrite the surviving page from all its sources and delete the old page file.
-- **Delete a note entirely:** only if the user asks for it. Remove it from every page it feeds as above, then delete the note file.
+- **Delete a note entirely:** only if the user asks for it. Remove it from every page it feeds as above, then delete the note file and its digest.
 
-## 5. Finish
-Run `npm run check` again. It must report no errors, and no untagged notes, missing pages or stale pages among the ones you handled. Then stop and summarize for the user:
+## 6. Finish
+Run `npm run check` again. It must report no errors, and no untagged notes, missing pages, stale pages or missing digests among the ones you handled. Then stop and summarize for the user:
 - each note's tags;
 - which topic pages were created and which were updated;
+- which digests were written;
 - any disagreements you wrote into the text;
 - anything you weren't sure about.
 

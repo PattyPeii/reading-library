@@ -1,7 +1,7 @@
 ---
 title: AI-assisted software development
 summary: "How AI changes the way software is built and what it is built with: coding agents, context and harness engineering, the AI-driven SDLC and the developer's new role, design skills that improve agents' web output, plus how to build AI features and conversational agents into applications."
-updated: 2026-12-06
+updated: 2026-12-09
 takeaways:
   - "**Agent = model + harness**: the harness around the model accounts for roughly 90% of agent performance."
   - "Implementation shrinks to minutes or hours, so the bottlenecks become **specification quality and verification**."

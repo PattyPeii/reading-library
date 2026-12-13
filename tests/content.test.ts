@@ -4,10 +4,13 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadLibrary, parseFrontmatter, validate } from "../src/lib/content.ts";
-import type { Library } from "../src/lib/types.ts";
+import type { Digest, Library } from "../src/lib/types.ts";
 
 const fx = (name: string) => path.join(__dirname, "fixtures", name);
 const load = (name: string) => loadLibrary(fx(name), { gitDates: false });
+const digest = (note: string, over: Partial<Digest> = {}): Digest => ({
+  file: note.replace(/\.\w+$/, ".md"), note, title: "D", summary: "", updated: "2026-11-01", takeaways: ["k"], markdown: "## A", ...over,
+});
 const messages = (issues: { file: string; message: string }[]) => issues.map(i => `${i.file}: ${i.message}`);
 
 describe("parseFrontmatter", () => {
@@ -68,6 +71,17 @@ describe("loadLibrary on the valid fixture", () => {
     expect(messages(validation.warnings)).toEqual(["notes/unsorted-idea.md: untagged note: add `tags:` to its frontmatter"]);
   });
 
+  it("loads one readable version per note", () => {
+    expect(library.digests.map(d => [d.file, d.note])).toEqual([
+      ["caching-notes.md", "caching-notes.md"],
+      ["cdn_reading.md", "cdn_reading.md"],
+      ["sleep-chapter-1.md", "sleep-chapter-1.txt"],
+      ["unsorted-idea.md", "unsorted-idea.md"],
+    ]);
+    expect(library.digests[0]).toMatchObject({ title: "caching-notes", summary: "Readable version.", updated: "2026-11-20", takeaways: ["Key point."] });
+    expect(library.digests[0].markdown.startsWith("## Main idea")).toBe(true);
+  });
+
   it("dates are null without git", () => {
     expect(library.notes.every(n => n.addedAt === null)).toBe(true);
   });
@@ -98,11 +112,13 @@ describe("validate edge cases", () => {
   const lib = (over: Partial<Library["topics"][0]>, addedAt: string | null = null): Library => ({
     notes: [{ name: "a.md", content: "a", tags: ["t"], addedAt, topicSlugs: [] }],
     topics: [{ slug: "t", title: "T", summary: "", updated: "2026-11-01", sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]", ...over }],
+    digests: [digest("a.md")],
   });
 
   it("warns when a note was added after the page was updated", () => {
     expect(messages(validate(lib({}, "2026-11-05")).warnings)).toEqual([
       'topics/t.md: notes changed since this page was written: "a.md" was added 2026-11-05, page updated 2026-11-01',
+      'digests/a.md: note changed since this readable version was written: "a.md" was added 2026-11-05, digest updated 2026-11-01',
     ]);
     expect(validate(lib({}, "2026-11-01")).warnings).toEqual([]);
   });
@@ -117,6 +133,7 @@ describe("validate edge cases", () => {
         { slug: "t", title: "T", summary: "", updated: null, sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]" },
         { slug: "u", title: "U", summary: "", updated: null, sources: ["a.md"], takeaways: ["k"], markdown: "## A [[1]]" },
       ],
+      digests: [digest("a.md"), digest("b.md")],
     };
     const v = validate(l);
     expect(v.errors).toEqual([]);
@@ -198,5 +215,56 @@ describe("git added dates", () => {
 
     const { library } = loadLibrary(path.join(dir, "content"));
     expect(Object.fromEntries(library.notes.map(n => [n.name, n.addedAt]))).toEqual({ "new.md": null, "old.md": "2026-01-02" });
+  });
+});
+
+describe("readable versions (digests)", () => {
+  const base = (digests: Digest[], addedAt: string | null = null): Library => ({
+    notes: [
+      { name: "a.md", content: "a", tags: ["t"], addedAt, topicSlugs: [] },
+      { name: "b.txt", content: "b", tags: ["t"], addedAt: null, topicSlugs: [] },
+    ],
+    topics: [{ slug: "t", title: "T", summary: "", updated: "2026-11-01", sources: ["a.md", "b.txt"], takeaways: ["k"], markdown: "## A [[1,2]]" }],
+    digests,
+  });
+
+  it("warns about notes without a readable version, suggesting a filename", () => {
+    expect(messages(validate(base([digest("a.md")])).warnings)).toEqual(['digests/b.md: no readable version of "b.txt" yet']);
+  });
+
+  it("errors on an unknown note, a second digest for one note and a bad date", () => {
+    const v = validate(base([digest("a.md"), digest("b.txt"), digest("ghost.md"), digest("a.md", { file: "a2.md" }), digest("b.txt", { file: "b2.md", updated: "soon" })]));
+    expect(messages(v.errors)).toEqual([
+      'digests/ghost.md: note "ghost.md" not found in notes/',
+      'digests/a2.md: note "a.md" already has a readable version: digests/a.md',
+      'digests/b2.md: `updated` must be YYYY-MM-DD, got "soon"',
+      'digests/b2.md: note "b.txt" already has a readable version: digests/b.md',
+    ]);
+  });
+
+  it("warns when the note is newer, on markers, # headings, missing takeaways and unknown callouts", () => {
+    expect(messages(validate(base([digest("a.md"), digest("b.txt")], "2026-11-05")).warnings)).toEqual([
+      'topics/t.md: notes changed since this page was written: "a.md" was added 2026-11-05, page updated 2026-11-01',
+      'digests/a.md: note changed since this readable version was written: "a.md" was added 2026-11-05, digest updated 2026-11-01',
+    ]);
+    const v = validate(base([digest("a.md", { takeaways: [], markdown: "# Big\n## A [[1]]\n> [!TIP] x" }), digest("b.txt")]));
+    expect(messages(v.warnings)).toEqual([
+      "digests/a.md: readable versions don't use [[n]] markers; remove them",
+      "digests/a.md: body has a # heading; use ## and ### (the title comes from frontmatter)",
+      "digests/a.md: no `takeaways` in frontmatter; add 3 to 5 key points",
+      "digests/a.md: body line 3: unknown callout [!TIP]; use SUMMARY, DEFINITION, NUMBERS, WARNING or EXAMPLE",
+    ]);
+  });
+
+  it("errors on missing note or title and on bad takeaways when loading", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rl-"));
+    fs.mkdirSync(path.join(dir, "digests"));
+    fs.writeFileSync(path.join(dir, "digests", "x.md"), "---\ntitle: X\n---\nbody");
+    fs.writeFileSync(path.join(dir, "digests", "y.md"), "---\nnote: y.md\ntakeaways: one\n---\nbody");
+    expect(messages(loadLibrary(dir, { gitDates: false }).validation.errors)).toEqual([
+      "digests/x.md: missing `note` in frontmatter: the filename of the note this rewrites",
+      "digests/y.md: missing `title` in frontmatter",
+      "digests/y.md: `takeaways` must be a list of short sentences",
+    ]);
   });
 });

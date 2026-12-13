@@ -4,7 +4,7 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { gitAddedDates } from "./gitDates.ts";
 import { sourceMarkers, unknownCallouts, unmarkedHeadings } from "./markdown.ts";
-import type { Issue, Library, Note, Topic, Validation } from "./types.ts";
+import type { Digest, Issue, Library, Note, Topic, Validation } from "./types.ts";
 
 const NOTE_EXT = /\.(md|markdown|txt)$/i;
 const TOPIC_EXT = /\.md$/i;
@@ -46,8 +46,17 @@ export interface LoadResult {
   validation: Validation;
 }
 
+/** `takeaways` from frontmatter, or null when present but not a list of non-empty strings. */
+function readTakeaways(v: unknown): string[] | null {
+  if (v == null) return [];
+  return Array.isArray(v) && v.every(t => typeof t === "string" && t.trim()) ? v.map(t => t.trim()) : null;
+}
+
+/** Suggested digest filename for a note: its name without the extension, plus .md. */
+export const digestFileFor = (note: string): string => note.replace(NOTE_EXT, "") + ".md";
+
 /**
- * Read `<dir>/notes` and `<dir>/topics`, then validate.
+ * Read `<dir>/notes`, `<dir>/topics` and `<dir>/digests`, then validate.
  * Topics with fatal frontmatter problems are left out of the library and reported as errors.
  */
 export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): LoadResult {
@@ -56,6 +65,7 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
   const root = fs.existsSync(abs) ? fs.realpathSync(abs) : abs;
   const notesDir = path.join(root, "notes");
   const topicsDir = path.join(root, "topics");
+  const digestsDir = path.join(root, "digests");
   const errors: Issue[] = [];
   const dates = opts.gitDates === false ? new Map<string, string>() : gitAddedDates(root);
 
@@ -102,11 +112,8 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
       errors.push({ file: rel, message: "`sources` must be a non-empty list of note filenames" });
       continue;
     }
-    let takeaways: string[] = [];
-    if (data.takeaways != null) {
-      if (Array.isArray(data.takeaways) && data.takeaways.every(t => typeof t === "string" && t.trim())) takeaways = data.takeaways.map(t => t.trim());
-      else errors.push({ file: rel, message: "`takeaways` must be a list of short sentences" });
-    }
+    const takeaways = readTakeaways(data.takeaways) ?? [];
+    if (readTakeaways(data.takeaways) === null) errors.push({ file: rel, message: "`takeaways` must be a list of short sentences" });
     if (!title) continue;
     topics.push({
       slug: file.replace(TOPIC_EXT, ""),
@@ -119,8 +126,37 @@ export function loadLibrary(dir: string, opts: { gitDates?: boolean } = {}): Loa
     });
   }
 
+  const digests: Digest[] = [];
+  for (const file of listFiles(digestsDir, TOPIC_EXT)) {
+    const rel = `digests/${file}`;
+    let parsed;
+    try {
+      parsed = parseFrontmatter(fs.readFileSync(path.join(digestsDir, file), "utf8"));
+    } catch (e) {
+      errors.push({ file: rel, message: (e as Error).message });
+      continue;
+    }
+    const { data, body } = parsed;
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const note = typeof data.note === "string" ? data.note.trim() : "";
+    if (!note) errors.push({ file: rel, message: "missing `note` in frontmatter: the filename of the note this rewrites" });
+    if (!title) errors.push({ file: rel, message: "missing `title` in frontmatter" });
+    const takeaways = readTakeaways(data.takeaways);
+    if (takeaways === null) errors.push({ file: rel, message: "`takeaways` must be a list of short sentences" });
+    if (!note || !title) continue;
+    digests.push({
+      file,
+      note,
+      title,
+      summary: typeof data.summary === "string" ? data.summary.trim() : "",
+      updated: toDateString(data.updated),
+      takeaways: takeaways ?? [],
+      markdown: body.trim(),
+    });
+  }
+
   topics.sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.title.localeCompare(b.title));
-  const library: Library = { topics, notes };
+  const library: Library = { topics, notes, digests };
   const v = validate(library);
   return { library, validation: { errors: [...errors, ...v.errors], warnings: v.warnings } };
 }
@@ -157,11 +193,7 @@ export function validate(library: Library): Validation {
       const bad = m.refs.filter(n => n < 1 || n > t.sources.length);
       if (bad.length) errors.push({ file: rel, message: `body line ${m.line}: marker [[${bad.join(",")}]] is out of range (topic has ${t.sources.length} source${t.sources.length === 1 ? "" : "s"})` });
     }
-    if (/^#\s/m.test(t.markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "")))
-      warnings.push({ file: rel, message: "body has a # heading; use ## and ### (the title comes from frontmatter)" });
-    if (!t.takeaways.length) warnings.push({ file: rel, message: "no `takeaways` in frontmatter; add 3 to 5 key points" });
-    for (const c of unknownCallouts(t.markdown))
-      warnings.push({ file: rel, message: `body line ${c.line}: unknown callout [!${c.kind}]; use SUMMARY, DEFINITION, NUMBERS, WARNING or EXAMPLE` });
+    warnings.push(...styleWarnings(rel, t.markdown, t.takeaways));
     const unmarked = unmarkedHeadings(t.markdown);
     if (unmarked.length) warnings.push({ file: rel, message: `heading${unmarked.length > 1 ? "s" : ""} without a [[n]] source marker on body line ${unmarked.join(", ")}` });
   }
@@ -173,5 +205,33 @@ export function validate(library: Library): Validation {
   for (const [tag, names] of [...pageless].sort(([a], [b]) => a.localeCompare(b)))
     warnings.push({ file: `topics/${tag}.md`, message: `no topic page for tag "${tag}" yet (tagged: ${names.map(x => `"${x}"`).join(", ")})` });
 
+  const digestOf = new Map<string, string>();
+  for (const d of library.digests ?? []) {
+    const rel = `digests/${d.file}`;
+    if (d.updated && !DATE.test(d.updated)) errors.push({ file: rel, message: `\`updated\` must be YYYY-MM-DD, got "${d.updated}"` });
+    const note = byName.get(d.note);
+    if (!note) { errors.push({ file: rel, message: `note "${d.note}" not found in notes/` }); continue; }
+    const other = digestOf.get(d.note);
+    if (other) { errors.push({ file: rel, message: `note "${d.note}" already has a readable version: digests/${other}` }); continue; }
+    digestOf.set(d.note, d.file);
+    if (note.addedAt && d.updated && DATE.test(d.updated) && note.addedAt > d.updated)
+      warnings.push({ file: rel, message: `note changed since this readable version was written: "${d.note}" was added ${note.addedAt}, digest updated ${d.updated}` });
+    if (sourceMarkers(d.markdown).length) warnings.push({ file: rel, message: "readable versions don't use [[n]] markers; remove them" });
+    warnings.push(...styleWarnings(rel, d.markdown, d.takeaways));
+  }
+  for (const n of library.notes)
+    if (!digestOf.has(n.name)) warnings.push({ file: `digests/${digestFileFor(n.name)}`, message: `no readable version of "${n.name}" yet` });
+
   return { errors, warnings };
+}
+
+/** Checks shared by topic pages and readable versions: no # heading, takeaways present, known callouts. */
+function styleWarnings(rel: string, markdown: string, takeaways: string[]): Issue[] {
+  const out: Issue[] = [];
+  if (/^#\s/m.test(markdown.replace(/^(```|~~~)[\s\S]*?^\1/gm, "")))
+    out.push({ file: rel, message: "body has a # heading; use ## and ### (the title comes from frontmatter)" });
+  if (!takeaways.length) out.push({ file: rel, message: "no `takeaways` in frontmatter; add 3 to 5 key points" });
+  for (const c of unknownCallouts(markdown))
+    out.push({ file: rel, message: `body line ${c.line}: unknown callout [!${c.kind}]; use SUMMARY, DEFINITION, NUMBERS, WARNING or EXAMPLE` });
+  return out;
 }

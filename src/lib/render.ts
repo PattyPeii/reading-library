@@ -229,8 +229,8 @@ export function noteToHtml(content: string): string {
 
 export const isPlainText = (name: string): boolean => /\.txt$/i.test(name);
 
-/** "Find a note": case-insensitive match on filename. */
-export function filterNotes<T extends { name: string }>(notes: T[], query: string): T[] {
+/** "Find a note": case-insensitive match on filename, or on extra text such as the readable version's title. */
+export function filterNotes<T extends { name: string }>(notes: T[], query: string, extra: (n: T) => string = () => ""): T[] {
   const f = query.trim().toLowerCase();
-  return f ? notes.filter(n => n.name.toLowerCase().includes(f)) : notes;
+  return f ? notes.filter(n => n.name.toLowerCase().includes(f) || extra(n).toLowerCase().includes(f)) : notes;
 }
